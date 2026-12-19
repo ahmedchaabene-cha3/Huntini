@@ -22,7 +22,7 @@ node --version
 
 ## 2. Lancer avec le script
 
-Depuis le dossier `huntini/` :
+Depuis la racine du dépôt :
 
 ```bash
 ./start.sh
@@ -85,8 +85,7 @@ Django. Le back-office est accessible sur `http://localhost:8000/django-admin/`.
 
 ## 5. PostgreSQL (facultatif)
 
-SQLite est utilisé par défaut. Pour passer à PostgreSQL (base retenue à
-l'objectif 2) :
+SQLite est utilisé par défaut. Pour passer à PostgreSQL :
 
 ```bash
 docker compose up -d                   # démarre une base conforme
@@ -115,5 +114,6 @@ Tests dans Chrome ou Edge : `tools/navigateur/README.md`.
 | `Python introuvable` | Installer Python 3.11+ et le rendre accessible dans le `PATH`. |
 | `npm introuvable` | Installer Node.js 18+ (inclut `npm`). |
 | `Permission denied: ./start.sh` | `chmod +x start.sh`, ou lancer `bash start.sh`. |
+| Adresse email refusée à l'inscription étudiante | Le domaine doit figurer dans `UNIVERSITY_EMAIL_DOMAINS` (`backend/.env`), puis recharger la page d'inscription. |
 | Port 8000 ou 5173 occupé | Arrêter le programme qui l'utilise, ou relancer. |
 | Repartir de zéro | Supprimer `backend/.venv`, `backend/db.sqlite3` et `frontend/node_modules`, puis relancer `./start.sh`. |
