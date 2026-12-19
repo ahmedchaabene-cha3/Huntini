@@ -4,7 +4,7 @@ Projet Web, objectif 4 : finalisation du développement frontend et optimisation
 (sur la base de l'objectif 3 : développement et intégration des fonctionnalités principales).
 Groupe : Ahmed Chaabene, Youssef Feki.
 
-> Changements de l'objectif 4 : [section 8](#8-objectif-4--finalisation-et-optimisation)
+> Changements de l'objectif 4 : [section 7](#7-objectif-4--finalisation-et-optimisation)
 > et [CHANGELOG](CHANGELOG.md).
 
 Huntini met en relation des étudiants en cybersécurité et des organisations locales
@@ -144,25 +144,7 @@ Toutes les pages dynamiques lisent et écrivent leurs données via l'API ; aucun
 
 ---
 
-## 4. Améliorations UX/UI par rapport au prototype
-
-Le rendu reste fidèle aux maquettes haute fidélité (mêmes couleurs, typographies,
-composants, grilles et points de rupture 1020 px / 620 px). Les ajouts portent sur
-l'accessibilité, les états des écrans, les cibles tactiles et le retour d'action,
-pour une direction visuelle assumée plutôt qu'un rendu générique :
-
-- **Accueil** : la démo du hero s'anime (commande tapée, statuts qui progressent jusqu'aux points), chiffres réels de la plateforme, appel à l'action final.
-- **Retour d'action** : notifications (toasts) annoncées aux lecteurs d'écran, boutons avec état de chargement, confirmation avant toute décision irréversible (refus, doublon, validation, publication, arbitrage).
-- **États** : squelettes de chargement, états vides avec action, page 404, erreurs réseau avec bouton Réessayer.
-- **Formulaires** : erreurs sous chaque champ (reliées par `aria-describedby`, focus sur le premier champ en erreur), compteurs de caractères, force du mot de passe, bouton afficher/masquer, dépôt de fichier par glisser-déposer avec contrôle du type et de la taille avant envoi.
-- **Soumission de rapport** : le domaine saisi est surligné dans la liste du périmètre, le barème met en avant la gravité choisie, brouillon conservé automatiquement, confirmation avant de quitter un formulaire commencé.
-- **Navigation** : en-tête collant, menu mobile accessible (`aria-expanded`), menu utilisateur, raccourci `/` pour la recherche, fil d'Ariane, filtres synchronisés avec l'URL (partageables), lignes de tableau entièrement cliquables.
-- **Accessibilité** : lien « Aller au contenu », focus déplacé sur le contenu à chaque changement de page, titre d'onglet par page, cibles tactiles de 44 px sur mobile, `prefers-reduced-motion` respecté, contrastes de la charte (AA) conservés.
-- **Performance** : chaque page est chargée à la demande (`React.lazy`), polices locales en WOFF2 avec `font-display: swap`, aucune image lourde.
-
----
-
-## 5. Sécurité
+## 4. Sécurité
 
 | Risque | Protection mise en place |
 |---|---|
@@ -178,7 +160,7 @@ pour une direction visuelle assumée plutôt qu'un rendu générique :
 
 ---
 
-## 6. Organisation du code
+## 5. Organisation du code
 
 ```
 huntini/
@@ -229,7 +211,7 @@ source pour les URL de l'API (`services/endpoints.js`), commentaires en françai
 
 ---
 
-## 7. Travail en équipe
+## 6. Travail en équipe
 
 Proposition de flux Git pour la suite : une branche par fonctionnalité
 (`feature/soumission-rapport`, `feature/qualification`…), des commits courts au présent
@@ -238,7 +220,7 @@ l'autre membre avant fusion dans `main`, et le suivi des tâches dans GitHub Pro
 
 ---
 
-## 8. Objectif 4 : finalisation et optimisation
+## 7. Objectif 4 : finalisation et optimisation
 
 Objectif : faire passer Huntini d'un prototype fonctionnel à une version quasi finale, sans
 surenchère technologique (pas de Redux, de framework CSS ni de bibliothèque de graphiques ;
@@ -246,7 +228,7 @@ transitions CSS plutôt que framer-motion). Les dépendances ajoutées sont tout
 développement : ESLint, Prettier, Testing Library, jsdom, axe-core, rollup-plugin-visualizer
 (et ruff côté Python). Chaque phase a fait l'objet d'un commit (`git log`).
 
-### 8.1 Finalisation des pages et composants
+### 7.1 Finalisation des pages et composants
 
 - **Sitemap complet** : les 34 routes sont présentes, chargées à la demande et reliées entre elles.
   Liens ajoutés : fil d'Ariane du profil chercheur, statistiques depuis l'éditeur de programme, page
@@ -272,7 +254,7 @@ développement : ESLint, Prettier, Testing Library, jsdom, axe-core, rollup-plug
   l'impact et la chronologie, sans navigation ni boutons ; `window.print()` ouvre la boîte
   « Enregistrer au format PDF ». Aucune dépendance ajoutée.
 
-### 8.2 Gestion dynamique des données
+### 7.2 Gestion dynamique des données
 
 - Les opérations ont été vérifiées de bout en bout **par l'interface**, dans Chrome et Edge
   (`tools/navigateur/parcours-complet.mjs`, 13 étapes) :
@@ -290,29 +272,7 @@ développement : ESLint, Prettier, Testing Library, jsdom, axe-core, rollup-plug
   partie (statut, commentaire). La recherche de l'en-tête suit l'URL. La suspension d'un compte
   demande une confirmation.
 
-### 8.3 UX/UI et accessibilité
-
-- **Animations légères** (CSS, tokens `--dur-fast` / `--dur-base` / `--dur-slow`, 150 à 250 ms) :
-  entrée de page, menu mobile animé à l'ouverture **et** à la fermeture, boîtes de dialogue et
-  toasts (sortie animée via le hook `usePresence`), survol des cartes, changement de statut d'un
-  rapport. Tout est neutralisé par `prefers-reduced-motion`.
-- **États** : squelettes en forme de page (cartes, tableaux, statistiques, page de détail), annoncés
-  une fois aux lecteurs d'écran ; états vides avec action ; erreurs avec « Réessayer » ; boutons
-  désactivés pendant l'envoi.
-- **Responsive** : aucun défilement horizontal à 360, 768, 1024 et 1440 px (vérifié sur 34 pages) ;
-  tableaux dans une région défilante accessible au clavier ; cibles tactiles ≥ 44 px sur mobile
-  et écrans tactiles.
-- **Accessibilité (WCAG 2.1 AA)** :
-  - un seul `h1` par page et hiérarchie des titres corrigée ;
-  - landmarks nommés (navigation principale, latérale, pied de page) ;
-  - menu utilisateur en bouton dépliant au lieu d'un faux `role="menu"`, Échap sur les menus ;
-  - libellés reliés (aide et erreur par `aria-describedby`), toasts d'erreur en `role="alert"` ;
-  - **contrastes recalculés** : l'anneau de focus passe de 1,7:1 à 6,1:1 (10:1 sur fond
-    sombre), le texte des badges non obtenus de 3,5:1 à 6,3:1 ; tous les autres couples
-    texte/fond de la charte dépassent 4,5:1.
-  - **Résultat : 0 violation axe-core** sur 34 pages à 360 et 1440 px, dans Chrome et dans Edge.
-
-### 8.4 Performances et qualité du code
+### 7.3 Performances et qualité du code
 
 - `vite.config.js` : `manualChunks` regroupe React, React DOM et React Router dans un bloc
   `vendor` stable (66,39 Ko gzip), gardé en cache d'une version à l'autre. Les icônes Lucide
@@ -391,7 +351,7 @@ l'onglet Lighthouse des DevTools de Chrome en navigation privée.
 | `npm run analyze` | build + carte du bundle `stats.html` |
 | `ruff check .` (dans `backend/`) | analyse statique Python (`requirements-dev.txt`) |
 
-### 8.5 Répartition des rôles
+### 7.4 Répartition des rôles
 
 _À compléter par l'équipe._
 

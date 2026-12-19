@@ -66,4 +66,4 @@
 ### Phase 6 : tests navigateurs et livrable
 - `docs/TESTS_NAVIGATEURS.md` (grille à cocher, partie automatisée remplie pour Chrome et Edge).
 - `tools/navigateur/` : scripts de tests dans un vrai navigateur (pages, parcours, audit axe).
-- README (section 8), DEMARRAGE et ce changelog.
+- README (section 7), DEMARRAGE et ce changelog.
