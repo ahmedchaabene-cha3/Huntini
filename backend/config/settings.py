@@ -129,7 +129,7 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 2_621_440
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Domaines autorises pour l'inscription des etudiants.
-UNIVERSITY_EMAIL_DOMAINS = env_list("UNIVERSITY_EMAIL_DOMAINS", "universite.example,etud.univ.example")
+UNIVERSITY_EMAIL_DOMAINS = env_list("UNIVERSITY_EMAIL_DOMAINS", "universite.example,etud.univ.example,supcom.tn,esprit.tn,ensi-uma.tn,rnu.tn,ucar.tn,utm.tn,usf.tn")
 
 # En developpement les emails (verification, mot de passe) s'affichent dans la console.
 EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
