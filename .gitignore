@@ -1,0 +1,27 @@
+# Python / Django
+backend/.venv/
+__pycache__/
+*.pyc
+backend/db.sqlite3
+backend/private_media/
+backend/staticfiles/
+backend/.env
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+
+# Editeurs et systeme
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Outils
+.ruff_cache/
+frontend/stats.html
+frontend/coverage/
+
+# Captures d'écran du document de l'objectif 4 (régénérables, non versionnées)
+docs/captures/

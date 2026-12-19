@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Huntini : le bug bounty universitaire</title>
+    <!-- Description et Open Graph : valeurs par defaut, mises a jour par page (useDocumentTitle). -->
+    <meta
+      name="description"
+      content="Huntini : le bug bounty universitaire. Un cadre légal pour apprendre la cybersécurité sur de vraies applications."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Huntini" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="Huntini : le bug bounty universitaire" />
+    <meta
+      property="og:description"
+      content="Huntini : le bug bounty universitaire. Un cadre légal pour apprendre la cybersécurité sur de vraies applications."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#13222b" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Polices du texte courant et des titres : prechargees (Vite reecrit les chemins au build). -->
+    <link
+      rel="preload"
+      href="/src/assets/fonts/ibm-plex-sans-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/src/assets/fonts/ibm-plex-sans-latin-700-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Huntini a besoin de JavaScript pour fonctionner.</noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

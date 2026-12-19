@@ -1,0 +1,11 @@
+{
+  "name": "Huntini : le bug bounty universitaire",
+  "short_name": "Huntini",
+  "description": "Un cadre légal pour apprendre la cybersécurité sur de vraies applications.",
+  "lang": "fr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f1f5f6",
+  "theme_color": "#13222b",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

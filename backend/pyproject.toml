@@ -1,0 +1,10 @@
+# Configuration de ruff (analyse statique Python), volontairement minimale :
+# regles par defaut (erreurs pyflakes et pycodestyle) + imports inutilises / tries.
+# Lancer : .venv/Scripts/ruff check .   (ou .venv/bin/ruff sous macOS/Linux)
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

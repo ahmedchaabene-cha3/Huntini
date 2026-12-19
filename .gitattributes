@@ -1,0 +1,8 @@
+# Fins de ligne LF dans le depot et a l'extraction, quel que soit le systeme :
+# Prettier (endOfLine: lf) et bash (start.sh) en ont besoin, y compris sous Windows.
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.pdf binary
+*.sqlite3 binary

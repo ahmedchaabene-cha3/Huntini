@@ -1,0 +1,9 @@
+# Pages publiques indexables ; espaces connectes et API exclus.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /etudiant
+Disallow: /organisation
+Disallow: /administration
+Disallow: /inscription/verification
+Disallow: /mot-de-passe-oublie

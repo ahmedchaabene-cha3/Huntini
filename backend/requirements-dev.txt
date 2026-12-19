@@ -1,0 +1,3 @@
+# Outils de developpement (non necessaires pour lancer le projet)
+-r requirements.txt
+ruff==0.14.14

@@ -1,0 +1,15 @@
+# Base PostgreSQL de developpement (facultative : SQLite est utilise par defaut).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: huntini
+      POSTGRES_USER: huntini
+      POSTGRES_PASSWORD: huntini
+    ports:
+      - "5432:5432"
+    volumes:
+      - huntini-pg:/var/lib/postgresql/data
+
+volumes:
+  huntini-pg:
