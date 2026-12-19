@@ -25,3 +25,6 @@ frontend/coverage/
 
 # Captures d'écran du document de l'objectif 4 (régénérables, non versionnées)
 docs/captures/
+
+# Source Word du rapport (la version PDF est versionnee)
+*.docx
