@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { ApiError } from "../services/api";
+import { tr } from "../i18n";
 
 /** Etat d'un formulaire + erreurs par champ (client et serveur) + envoi. */
 export function useForm(initial) {
@@ -49,7 +50,7 @@ export function useForm(initial) {
           setFormError(Object.keys(serverErrors).length ? "" : err.message);
           focusFirstError(serverErrors);
         } else {
-          setFormError("Une erreur inattendue est survenue.");
+          setFormError(tr("Une erreur inattendue est survenue."));
         }
       } finally {
         setSubmitting(false);

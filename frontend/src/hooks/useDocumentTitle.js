@@ -1,8 +1,10 @@
 import { useEffect } from "react";
+import { tr } from "../i18n";
 
-const SITE_TITLE = "Huntini : le bug bounty universitaire";
-const DEFAULT_DESCRIPTION =
-  "Huntini : le bug bounty universitaire. Un cadre légal pour apprendre la cybersécurité sur de vraies applications.";
+const SITE_TITLE = tr("Huntini : le bug bounty universitaire");
+const DEFAULT_DESCRIPTION = tr(
+  "Huntini : le bug bounty universitaire. Un cadre légal pour apprendre la cybersécurité sur de vraies applications.",
+);
 
 /** Coupe une description trop longue pour les moteurs de recherche (~160 caracteres). */
 function clip(text, max = 160) {

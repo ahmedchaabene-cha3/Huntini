@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 // Verification du perimetre cote navigateur : aide a la saisie uniquement.
 // Meme algorithme que backend/bounty/scope.py, qui seul fait foi.
 
@@ -28,8 +29,18 @@ export function hostMatches(host, pattern) {
   return host === p;
 }
 
-export function checkScope(target, scopeIn = [], scopeOut = []) {
+export function checkScope(target, scopeIn = [], scopeOut = [], named = false) {
   if (!(target || "").trim()) return { verdict: VERDICT.EMPTY, host: null };
+  // Embarque et IA : la cible est un nom du perimetre, compare mot pour mot.
+  if (named) {
+    const host = target.trim().toLowerCase().replace(/\s+/g, " ");
+    const verdict = scopeOut.includes(host)
+      ? VERDICT.OUT
+      : scopeIn.includes(host)
+        ? VERDICT.IN
+        : VERDICT.UNLISTED;
+    return { verdict, host };
+  }
   const host = extractHost(target);
   if (!host) return { verdict: VERDICT.INVALID, host: null };
   if (scopeOut.some((p) => hostMatches(host, p))) return { verdict: VERDICT.OUT, host };
@@ -40,23 +51,28 @@ export function checkScope(target, scopeIn = [], scopeOut = []) {
 export function scopeMessage({ verdict, host }) {
   switch (verdict) {
     case VERDICT.IN:
-      return { tone: "ok", text: `${host} est dans le périmètre du programme.` };
+      return { tone: "ok", text: tr("{0} est dans le périmètre du programme.", host) };
     case VERDICT.OUT:
       return {
         tone: "bad",
-        text: `${host} est explicitement hors périmètre : ce rapport ne peut pas être envoyé.`,
+        text: tr(
+          "{0} est explicitement hors périmètre : ce rapport ne peut pas être envoyé.",
+          host,
+        ),
       };
     case VERDICT.UNLISTED:
-      return { tone: "bad", text: `${host} ne figure pas dans le périmètre du programme.` };
+      return { tone: "bad", text: tr("{0} ne figure pas dans le périmètre du programme.", host) };
     case VERDICT.INVALID:
       return {
         tone: "bad",
-        text: "URL invalide : saisissez un nom de domaine, par exemple app.exemple.example/page.",
+        text: tr(
+          "URL invalide : saisissez un nom de domaine, par exemple app.exemple.example/page.",
+        ),
       };
     default:
       return {
         tone: "info",
-        text: "Saisissez l'URL testée : le périmètre est vérifié automatiquement.",
+        text: tr("Saisissez l'URL testée : le périmètre est vérifié automatiquement."),
       };
   }
 }

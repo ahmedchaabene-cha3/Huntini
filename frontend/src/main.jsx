@@ -1,20 +1,8 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
-import { RouterProvider } from "react-router-dom";
-import { router } from "./App";
-import ErrorBoundary from "./components/layout/ErrorBoundary";
-import { AuthProvider } from "./context/AuthContext";
-import { ToastProvider } from "./context/ToastContext";
+import { loadLanguage } from "./i18n";
 import "./styles/global.css";
 
-ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <ToastProvider>
-        <AuthProvider>
-          <RouterProvider router={router} future={{ v7_startTransition: true }} />
-        </AuthProvider>
-      </ToastProvider>
-    </ErrorBoundary>
-  </React.StrictMode>,
-);
+// Le dictionnaire d'abord, puis l'application : ses modules traduisent des textes des leur import.
+// Dictionnaire indisponible (connexion perdue) : le site s'ouvre en francais.
+loadLanguage()
+  .catch(() => {})
+  .then(() => import("./start"));

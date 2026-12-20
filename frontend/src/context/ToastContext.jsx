@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, X } from "lucide-react";
 import { prefersReducedMotion } from "../hooks/usePresence";
+import { tr } from "../i18n";
 
 const ToastContext = createContext(null);
 const EXIT_MS = 180; // duree de l'animation de sortie (cf. .toast.is-leaving)
@@ -58,7 +59,7 @@ export function ToastProvider({ children }) {
             className="close"
             type="button"
             onClick={() => dismiss(t.id)}
-            aria-label="Fermer la notification"
+            aria-label={tr("Fermer la notification")}
           >
             <X size={16} aria-hidden="true" />
           </button>

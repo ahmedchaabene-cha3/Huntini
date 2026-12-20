@@ -1,3 +1,4 @@
+import { lang, tr, trServer } from "../i18n";
 // Client HTTP unique : session Django (cookie HttpOnly) + jeton CSRF en en-tete.
 // Aucun jeton d'authentification n'est accessible au JavaScript.
 
@@ -5,7 +6,7 @@ const BASE = import.meta.env.VITE_API_BASE || "/api";
 
 export class ApiError extends Error {
   constructor(status, detail, errors = {}) {
-    super(detail || "Une erreur est survenue.");
+    super(detail || tr("Une erreur est survenue."));
     this.status = status;
     this.errors = errors;
   }
@@ -30,7 +31,7 @@ async function request(method, path, body) {
   const unsafe = !["GET", "HEAD"].includes(method);
   if (unsafe) await ensureCsrf();
 
-  const headers = { Accept: "application/json" };
+  const headers = { Accept: "application/json", "Accept-Language": lang };
   let payload;
   if (body instanceof FormData) {
     payload = body; // le navigateur fixe le Content-Type multipart
@@ -49,12 +50,13 @@ async function request(method, path, body) {
       credentials: "same-origin",
     });
   } catch {
-    throw new ApiError(0, "Le serveur ne répond pas. Vérifiez que le backend est lancé.");
+    throw new ApiError(0, tr("Le serveur ne répond pas. Vérifiez que le backend est lancé."));
   }
   if (res.status === 204) return null;
-  const data = await res.json().catch(() => ({}));
+  const data = trServer(await res.json().catch(() => ({})));
   if (!res.ok) {
-    const detail = res.status === 429 ? "Trop de tentatives. Patientez une minute." : data.detail;
+    const detail =
+      res.status === 429 ? tr("Trop de tentatives. Patientez une minute.") : data.detail;
     throw new ApiError(res.status, detail, data.errors || {});
   }
   return data;
