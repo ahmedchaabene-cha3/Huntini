@@ -12,13 +12,16 @@ import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useUrlFilters } from "../../hooks/useUrlFilters";
 import { publicApi } from "../../services/endpoints";
 import { asPage } from "../../utils/pagination";
+import { tr } from "../../i18n";
 
 const DEFAULTS = {};
 
 export default function Leaderboard() {
   useDocumentTitle(
-    "Classement",
-    "Classement des chercheurs Huntini : points obtenus pour les failles validées par les organisations.",
+    tr("Classement"),
+    tr(
+      "Classement des chercheurs Huntini : points obtenus pour les failles validées par les organisations.",
+    ),
   );
   const { user } = useAuth();
   const [{ page }, update] = useUrlFilters(DEFAULTS);
@@ -33,8 +36,10 @@ export default function Leaderboard() {
   return (
     <main>
       <PageHero
-        title="Classement"
-        lead="Les points ne sont attribués qu’après validation d’une faille par l’organisation."
+        title={tr("Classement")}
+        lead={tr(
+          "Les points ne sont attribués qu’après validation d’une faille par l’organisation.",
+        )}
       />
       <section className="band">
         <div className="wrap split">
@@ -45,12 +50,12 @@ export default function Leaderboard() {
           ) : (
             <div className="stack">
               <div className={`card flush${loading ? " is-reloading" : ""}`} aria-busy={loading}>
-                <h2 className="sr-only">Chercheurs classés</h2>
+                <h2 className="sr-only">{tr("Chercheurs classés")}</h2>
                 {list.results.length ? (
                   <LeaderboardTable rows={list.results} me={data.me} />
                 ) : (
-                  <EmptyState icon={Trophy} titleAs="h3" title="Le classement est vide">
-                    La première faille validée ouvrira le classement.
+                  <EmptyState icon={Trophy} titleAs="h3" title={tr("Le classement est vide")}>
+                    {tr("La première faille validée ouvrira le classement.")}
                   </EmptyState>
                 )}
               </div>
@@ -58,25 +63,26 @@ export default function Leaderboard() {
                 page={list.page}
                 pages={list.pages}
                 onChange={goTo}
-                label="Pages du classement"
+                label={tr("Pages du classement")}
               />
             </div>
           )}
-          <aside className="card stack sticky-side" aria-label="Barème">
-            <h2 className="h3">Barème</h2>
+          <aside className="card stack sticky-side" aria-label={tr("Barème")}>
+            <h2 className="h3">{tr("Barème")}</h2>
             <PointsCompact />
             {data?.my_page && data.my_page !== list.page && (
               <Button variant="secondary" block icon={Crosshair} onClick={() => goTo(data.my_page)}>
-                Voir ma position
+                {tr("Voir ma position")}
               </Button>
             )}
             <Link className="btn btn-primary btn-block" to="/programmes">
-              Trouver un programme
+              {tr("Trouver un programme")}
             </Link>
             {!user && (
               <p className="muted small">
-                Vous n’apparaissez pas encore ? <Link to="/inscription">Créez un compte</Link> avec
-                votre adresse universitaire.
+                {tr("Vous n’apparaissez pas encore ?")}{" "}
+                <Link to="/inscription">{tr("Créez un compte")}</Link>{" "}
+                {tr("avec votre adresse universitaire.")}
               </p>
             )}
           </aside>

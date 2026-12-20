@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Hunter from "../../components/hunter/Hunter";
 import ProgramCard from "../../components/programs/ProgramCard";
 import Button from "../../components/ui/Button";
 import { EmptyState, ErrorState, SkeletonCards } from "../../components/ui/Feedback";
@@ -10,21 +11,21 @@ import { useAsync } from "../../hooks/useAsync";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useUrlFilters } from "../../hooks/useUrlFilters";
 import { publicApi } from "../../services/endpoints";
+import { KINDS } from "../../utils/constants";
 import { plural } from "../../utils/format";
 import { asPage } from "../../utils/pagination";
+import { tr } from "../../i18n";
 
-const KINDS = [
-  ["", "Toutes"],
-  ["web", "Web"],
-  ["api", "API"],
-];
+const FILTERS = [["", tr("Toutes")], ...KINDS.map((k) => [k.value, k.label])];
 const DEFAULTS = { q: "", kind: "", order: "recent" };
 const PAGE_SIZE = 9; // grille de 3 colonnes
 
 export default function Programs() {
   useDocumentTitle(
-    "Programmes",
-    "Programmes de bug bounty ouverts aux étudiants : périmètre, règles et barème de chaque organisation.",
+    tr("Programmes"),
+    tr(
+      "Programmes de bug bounty ouverts aux étudiants : périmètre, règles et barème de chaque organisation.",
+    ),
   );
   const [{ q, kind, order, page }, update] = useUrlFilters(DEFAULTS);
   const [text, setText] = useState(q);
@@ -53,29 +54,31 @@ export default function Programs() {
   return (
     <main>
       <PageHero
-        title="Programmes"
-        lead="Chaque programme précise ce que vous pouvez tester, ce qui est interdit et les règles à respecter."
+        title={tr("Programmes")}
+        lead={tr(
+          "Chaque programme précise ce que vous pouvez tester, ce qui est interdit et les règles à respecter.",
+        )}
       />
       <section className="band">
         <div className="wrap stack-l">
           <div className="toolbar">
             <div className="row grow">
               <SearchField
-                label="Filtrer les programmes"
-                placeholder="Nom, organisation, domaine"
+                label={tr("Filtrer les programmes")}
+                placeholder={tr("Nom, organisation, cible")}
                 value={text}
                 onChange={setText}
               />
               <SegmentedFilter
-                label="Type de cible"
-                options={KINDS}
+                label={tr("Type de cible")}
+                options={FILTERS}
                 value={kind}
                 onChange={(v) => update({ kind: v })}
               />
             </div>
             <div className="row">
               <label className="sr-only" htmlFor="order">
-                Trier
+                {tr("Trier")}
               </label>
               <select
                 id="order"
@@ -83,9 +86,9 @@ export default function Programs() {
                 value={order}
                 onChange={(e) => update({ order: e.target.value })}
               >
-                <option value="recent">Plus récents</option>
-                <option value="reports">Plus actifs</option>
-                <option value="name">Ordre alphabétique</option>
+                <option value="recent">{tr("Plus récents")}</option>
+                <option value="reports">{tr("Plus actifs")}</option>
+                <option value="name">{tr("Ordre alphabétique")}</option>
               </select>
               <span className="muted small" aria-live="polite">
                 {data ? plural(list.count, "programme") : ""}
@@ -93,7 +96,7 @@ export default function Programs() {
             </div>
           </div>
 
-          <h2 className="sr-only">Résultats</h2>
+          <h2 className="sr-only">{tr("Résultats")}</h2>
           {loading && !data ? (
             <SkeletonCards n={6} />
           ) : error ? (
@@ -101,8 +104,9 @@ export default function Programs() {
           ) : list.count === 0 ? (
             <div className="card">
               <EmptyState
+                art={<Hunter mood="confused" size={110} />}
                 titleAs="h3"
-                title="Aucun programme ne correspond"
+                title={tr("Aucun programme ne correspond")}
                 action={
                   <Button
                     variant="secondary"
@@ -111,11 +115,11 @@ export default function Programs() {
                       update({ q: "", kind: "", order: "" });
                     }}
                   >
-                    Effacer les filtres
+                    {tr("Effacer les filtres")}
                   </Button>
                 }
               >
-                Essayez un autre mot-clé, ou affichez toutes les cibles.
+                {tr("Essayez un autre mot-clé, ou affichez toutes les cibles.")}
               </EmptyState>
             </div>
           ) : (
@@ -129,7 +133,7 @@ export default function Programs() {
                 page={list.page}
                 pages={list.pages}
                 onChange={goTo}
-                label="Pages de programmes"
+                label={tr("Pages de programmes")}
               />
             </>
           )}

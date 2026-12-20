@@ -9,13 +9,16 @@ import { useAuth } from "../../context/AuthContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useForm } from "../../hooks/useForm";
 import { publicApi } from "../../services/endpoints";
+import { tr } from "../../i18n";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Contact() {
   useDocumentTitle(
     "Contact",
-    "Contactez l’équipe Huntini : proposer un programme, poser une question ou signaler une faille de la plateforme.",
+    tr(
+      "Contactez l’équipe Huntini : proposer un programme, poser une question ou signaler une faille de la plateforme.",
+    ),
   );
   const { user } = useAuth();
   const [params] = useSearchParams();
@@ -29,10 +32,11 @@ export default function Contact() {
 
   const onSubmit = f.submit(
     (v) => ({
-      name: !v.name.trim() && "Indiquez votre nom.",
-      email: !EMAIL_RE.test(v.email) && "Adresse email invalide.",
+      name: !v.name.trim() && tr("Indiquez votre nom."),
+      email: !EMAIL_RE.test(v.email) && tr("Adresse email invalide."),
       message:
-        v.message.trim().length < 20 && "Votre message est un peu court (20 caractères minimum).",
+        v.message.trim().length < 20 &&
+        tr("Votre message est un peu court (20 caractères minimum)."),
     }),
     async (v) => {
       await publicApi.contact(v);
@@ -45,7 +49,7 @@ export default function Contact() {
     <main>
       <PageHero
         title="Contact"
-        lead="Une question, une demande de partenariat ou un programme à proposer ?"
+        lead={tr("Une question, une demande de partenariat ou un programme à proposer ?")}
       />
       <section className="band">
         <div className="wrap split">
@@ -53,7 +57,7 @@ export default function Contact() {
             <div className="card" role="status">
               <EmptyState
                 icon={CheckCircle2}
-                title="Message envoyé"
+                title={tr("Message envoyé")}
                 action={
                   <Button
                     variant="secondary"
@@ -62,31 +66,31 @@ export default function Contact() {
                       f.set("message", "");
                     }}
                   >
-                    Écrire un autre message
+                    {tr("Écrire un autre message")}
                   </Button>
                 }
               >
-                Merci, nous répondons sous 48 h ouvrées à {f.values.email}.
+                {tr("Merci, nous répondons sous 48 h ouvrées à")} {f.values.email}.
               </EmptyState>
             </div>
           ) : (
             <form className="card stack" onSubmit={onSubmit} noValidate>
-              <h2 className="sr-only">Formulaire de contact</h2>
+              <h2 className="sr-only">{tr("Formulaire de contact")}</h2>
               <ErrorSummary message={f.formError} />
               <div className="grid g2">
-                <Field id="f-name" label="Nom" error={f.errors.name}>
+                <Field id="f-name" label={tr("Nom")} error={f.errors.name}>
                   <input className="input" autoComplete="name" {...f.bind("name")} />
                 </Field>
                 <Field id="f-email" label="Email" error={f.errors.email}>
                   <input className="input" type="email" autoComplete="email" {...f.bind("email")} />
                 </Field>
               </div>
-              <Field id="f-subject" label="Sujet" error={f.errors.subject}>
+              <Field id="f-subject" label={tr("Sujet")} error={f.errors.subject}>
                 <select className="input" {...f.bind("subject")}>
-                  <option value="program">Proposer un programme</option>
-                  <option value="report">Question sur un rapport</option>
-                  <option value="security">Signaler une faille de Huntini</option>
-                  <option value="other">Autre demande</option>
+                  <option value="program">{tr("Proposer un programme")}</option>
+                  <option value="report">{tr("Question sur un rapport")}</option>
+                  <option value="security">{tr("Signaler une faille de Huntini")}</option>
+                  <option value="other">{tr("Autre demande")}</option>
                 </select>
               </Field>
               <Field
@@ -99,7 +103,7 @@ export default function Contact() {
               </Field>
               <div>
                 <Button type="submit" loading={f.submitting}>
-                  Envoyer le message
+                  {tr("Envoyer le message")}
                 </Button>
               </div>
             </form>
@@ -107,11 +111,12 @@ export default function Contact() {
           <aside className={`card stack security-note${security ? " is-active page-enter" : ""}`}>
             <div className="row row-s">
               <ShieldAlert size={20} aria-hidden="true" className="tone-critical" />
-              <h2 className="h3">Signaler une faille de Huntini</h2>
+              <h2 className="h3">{tr("Signaler une faille de Huntini")}</h2>
             </div>
             <p className="muted small">
-              Une faille sur la plateforme elle-même se signale par ce formulaire, sujet « Signaler
-              une faille de Huntini » : ne publiez aucun détail ailleurs.
+              {tr(
+                "Une faille sur la plateforme elle-même se signale par ce formulaire, sujet « Signaler une faille de Huntini » : ne publiez aucun détail ailleurs.",
+              )}
             </p>
           </aside>
         </div>

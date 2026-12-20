@@ -1,29 +1,32 @@
 import { Link } from "react-router-dom";
-import { Compass } from "lucide-react";
+import Hunter from "../../components/hunter/Hunter";
 import { EmptyState } from "../../components/ui/Feedback";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { tr } from "../../i18n";
 
 export default function NotFound() {
-  useDocumentTitle("Page introuvable");
+  useDocumentTitle(tr("Page introuvable"));
   return (
     <main className="wrap band">
       <div className="card">
         <EmptyState
-          icon={Compass}
+          art={<Hunter mood="confused" size={150} />}
           titleAs="h1"
-          title="Hors périmètre"
+          title={tr("Hors périmètre")}
           action={
             <div className="row center">
               <Link className="btn btn-primary" to="/">
-                Retour à l’accueil
+                {tr("Retour à l’accueil")}
               </Link>
               <Link className="btn btn-secondary" to="/programmes">
-                Voir les programmes
+                {tr("Voir les programmes")}
               </Link>
             </div>
           }
         >
-          Cette page n’existe pas. Contrairement à une faille, inutile de chercher plus loin.
+          {tr(
+            "Hunter a perdu le signal : cette page n’existe pas. Contrairement à une faille, inutile de chercher plus loin.",
+          )}
         </EmptyState>
       </div>
     </main>
