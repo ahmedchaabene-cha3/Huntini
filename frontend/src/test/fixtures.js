@@ -17,6 +17,11 @@ export const PROGRAM = {
   scope_in: ["app.club.example", "*.api.club.example"],
   scope_out: ["admin.club.example"],
   forbidden: ["Déni de service"],
+  reward: {
+    type: "money",
+    details: "",
+    amounts: { critical: 1500, high: 800, medium: 200, low: 0 },
+  },
   rules: ["Utiliser uniquement des comptes de test."],
 };
 
