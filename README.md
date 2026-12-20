@@ -213,7 +213,7 @@ frontend/src/
 ├── hooks/         useAsync, useForm, useUrlFilters, usePresence…
 ├── routes/        chargement à la demande et préchargement
 └── styles/        design-tokens.css, global.css
-docs/              grille de tests navigateurs, rapports Lighthouse
+docs/              rapports Lighthouse
 tools/navigateur/  tests automatisés dans Chrome / Edge
 ```
 

@@ -1,6 +1,7 @@
 // Pilote minimal du protocole Chrome DevTools (WebSocket natif de Node >= 22).
 // Usage : node cdp.mjs ./<scenario>.mjs  (le scenario exporte default async (page) => {...})
-// Variables : BASE (defaut http://localhost:4173), CDP_PORT (defaut 9222). Voir README.md.
+// Variables : BASE (defaut http://localhost:4173), CDP_PORT (defaut 9222).
+// Prealable : site lance et Chrome ouvert avec --headless=new --remote-debugging-port=9222 --user-data-dir=<dossier temporaire>.
 const BASE = process.env.BASE || "http://localhost:4173";
 
 export async function openPage() {
