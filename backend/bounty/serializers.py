@@ -11,7 +11,7 @@ from .services import can_qualify_report, reward_actions
 from .validators import validate_asset, validate_scope_lines, validate_target_names, validate_upload
 
 
-def org_payload(user):
+def user_payload(user):
     return {"username": user.username, "name": user.public_name, "initials": user.initials,
             "avatar": user.avatar_code}
 
@@ -19,7 +19,7 @@ def org_payload(user):
 def org_detail_payload(user):
     """Encadre « A propos de l'organisation ». Ni email de connexion, ni personne a contacter."""
     return {
-        **org_payload(user),
+        **user_payload(user),
         "bio": user.bio,
         "type": user.get_org_type_display(),
         "city": user.city,
@@ -47,7 +47,7 @@ class ProgramListSerializer(serializers.ModelSerializer):
         ]
 
     def get_org(self, obj):
-        return org_payload(obj.owner)
+        return user_payload(obj.owner)
 
 
 class ProgramDetailSerializer(ProgramListSerializer):
@@ -92,11 +92,13 @@ class ProgramPrivateSerializer(ProgramDetailSerializer):
     """Pour l'organisation proprietaire et l'equipe Huntini : contenu du sas compris."""
 
     class Meta(ProgramDetailSerializer.Meta):
-        fields = ProgramDetailSerializer.Meta.fields + ["access_notes", "asset_name", "asset_size", "asset_sha256"]
+        fields = ProgramDetailSerializer.Meta.fields + [
+            "access_notes", "asset_name", "asset_size", "asset_sha256", "updated_at",
+        ]
 
 
 class ProgramWriteSerializer(serializers.ModelSerializer):
-    authorization = serializers.FileField(required=False, allow_null=True)
+    authorization = serializers.FileField(required=False)  # remplacable, jamais effacable
     asset = serializers.FileField(required=False, allow_null=True)
     remove_asset = serializers.BooleanField(required=False, write_only=True)
 
@@ -108,7 +110,7 @@ class ProgramWriteSerializer(serializers.ModelSerializer):
         extra_kwargs = {f"reward_{s}": {"min_value": 0, "max_value": c.REWARD_MAX} for s in c.SEVERITY_POINTS}
 
     def validate_authorization(self, f):
-        return validate_upload(f, allowed=(".pdf",)) if f else f
+        return validate_upload(f, allowed=(".pdf",))
 
     def validate(self, attrs):
         scope_in = parse_lines(attrs.get("scope_in", getattr(self.instance, "scope_in", "")))
@@ -191,7 +193,7 @@ class CommentSerializer(serializers.ModelSerializer):
     def get_author(self, obj):
         if obj.author is None:
             return {"username": "huntini", "name": "Huntini", "initials": "HU", "role": "admin"}
-        return {**org_payload(obj.author), "role": obj.author.role}
+        return {**user_payload(obj.author), "role": obj.author.role}
 
 
 class DisputeSerializer(serializers.ModelSerializer):
@@ -267,7 +269,7 @@ class ReportDetailSerializer(ReportListSerializer):
         return DisputeSerializer(obj.dispute).data if hasattr(obj, "dispute") else None
 
     def get_author_info(self, obj):
-        return org_payload(obj.author)
+        return user_payload(obj.author)
 
     def get_permissions(self, obj):
         user = self.context["request"].user
@@ -276,7 +278,6 @@ class ReportDetailSerializer(ReportListSerializer):
             "can_qualify": qualify,
             "transitions": sorted(c.TRANSITIONS[obj.status]) if qualify else [],
             "can_dispute": obj.author_id == user.id and obj.status in c.DISPUTABLE_STATUSES and not hasattr(obj, "dispute"),
-            "can_comment": True,
             "reward_actions": reward_actions(user, obj),
         }
 

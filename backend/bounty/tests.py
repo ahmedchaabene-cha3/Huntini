@@ -4,6 +4,7 @@ from datetime import timedelta
 from io import StringIO
 from pathlib import Path
 
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.paginator import UnorderedObjectListWarning
@@ -169,6 +170,48 @@ class ProgramTests(BaseAPITest):
         self.assertEqual(r.status_code, 200, r.data)
         self.assertEqual(r.data["status"], c.PROGRAM_PUBLISHED)
 
+    def test_published_program_goes_back_to_review_when_its_target_changes(self):
+        url = f"/api/org/programs/{self.program.pk}/"
+        changes = [
+            {"scope_in": "app.club.example\nautre-site.example"}, {"scope_out": ""}, {"kind": "api"},
+            {"rules": "Tout est permis"}, {"forbidden": "Rien"},
+            {"access_notes": "Compte de test"}, {"authorization": SimpleUploadedFile("a.pdf", b"%PDF-1.4 x")},
+        ]
+        with tempfile.TemporaryDirectory() as media, self.settings(MEDIA_ROOT=media):
+            for change in changes:
+                with self.subTest(change=next(iter(change))):
+                    Program.objects.filter(pk=self.program.pk).update(status=c.PROGRAM_PUBLISHED)
+                    r = self.as_user(self.org).patch(url, change, format="multipart")
+                    self.assertEqual((r.status_code, r.data["status"]), (200, c.PROGRAM_PENDING), r.data)
+                    self.assertEqual(self.as_user(None).get(f"/api/programs/{self.program.slug}/").status_code, 404)
+
+    def test_published_program_stays_online_for_other_changes(self):
+        # Le formulaire renvoie tous les champs, avec des fins de ligne Windows.
+        Program.objects.filter(pk=self.program.pk).update(access_notes="a\nb", rules="r1\nr2")
+        r = self.as_user(self.org).patch(f"/api/org/programs/{self.program.pk}/", {
+            "name": "Portail", "kind": "web", "description": "Nouveau texte", "scope_in": " APP.club.example\r\n",
+            "scope_out": "admin.club.example", "access_notes": "a\r\nb", "rules": "r1\r\nr2\r\n", "remove_asset": "false",
+            "reward_type": "certificate",
+        }, format="multipart")
+        self.assertEqual((r.status_code, r.data["status"]), (200, c.PROGRAM_PUBLISHED), r.data)
+
+    def test_signed_authorization_cannot_be_erased(self):
+        r = self.as_user(self.org).patch(f"/api/org/programs/{self.program.pk}/", {"authorization": None}, format="json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("authorization", r.data["errors"])
+
+    def test_admin_cannot_publish_a_version_changed_since_it_was_opened(self):
+        Program.objects.filter(pk=self.program.pk).update(status=c.PROGRAM_PENDING)
+        url = f"/api/admin/programs/{self.program.pk}/"
+        decision = {"decision": "publish", "checks": {"authorization": True, "scope": True, "rules": True}}
+        opened = self.as_user(self.admin).get(url).json()["updated_at"]
+        self.as_user(self.org).patch(f"/api/org/programs/{self.program.pk}/", {"rules": "Autre règle"}, format="json")
+        r = self.as_user(self.admin).post(url, {**decision, "updated_at": opened}, format="json")
+        self.assertEqual(r.status_code, 409, r.data)
+        reread = self.client.get(url).json()["updated_at"]
+        r = self.client.post(url, {**decision, "updated_at": reread}, format="json")
+        self.assertEqual((r.status_code, r.data["status"]), (200, c.PROGRAM_PUBLISHED), r.data)
+
     def test_invalid_scope_domain_is_rejected(self):
         r = self.as_user(self.org).post("/api/org/programs/", {"name": "X", "description": "d", "scope_in": "pas un domaine"}, format="json")
         self.assertEqual(r.status_code, 400)
@@ -179,7 +222,7 @@ class ProgramTests(BaseAPITest):
 
 
 class PaginationTests(BaseAPITest):
-    """Objectif 4 : pagination optionnelle (?page=) des listes qui peuvent grandir."""
+    """Pagination optionnelle (?page=) des listes qui peuvent grandir."""
 
     def setUp(self):
         super().setUp()
@@ -204,8 +247,14 @@ class PaginationTests(BaseAPITest):
             warnings.simplefilter("error", UnorderedObjectListWarning)
             first = self.client.get("/api/programs/?page=1&page_size=5").data["results"]
             self.client.get("/api/student/reports/", {"page": 1})
-        # Ordre par defaut inchange : ordre de creation des programmes.
-        self.assertEqual([p["name"] for p in first][1:3], ["Programme 00", "Programme 01"])
+        self.assertEqual([p["name"] for p in first][:2], ["Programme 12", "Programme 11"])
+
+    def test_default_order_is_most_recently_published_first(self):
+        now = timezone.now()
+        Program.objects.filter(name="Programme 03").update(published_at=now)
+        Program.objects.filter(name="Programme 07").update(published_at=now - timedelta(days=1))
+        names = [p["name"] for p in self.client.get("/api/programs/").data]
+        self.assertEqual(names[:2], ["Programme 03", "Programme 07"])  # sans date : a la fin
 
     def test_out_of_range_page_returns_last_page(self):
         r = self.client.get("/api/programs/?page=99&page_size=5")
@@ -268,6 +317,17 @@ class AuthTests(TestCase):
         self.assertEqual(a.status_code, b.status_code)
         self.assertEqual(a.data["detail"], b.data["detail"])
 
+    def test_login_limit_ignores_forged_addresses(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        token = self.csrf()
+        codes = [
+            self.client.post("/api/auth/login/", {"email": "x@universite.example", "password": "faux"}, format="json",
+                             HTTP_X_CSRFTOKEN=token, HTTP_X_FORWARDED_FOR=f"10.0.0.{i}").status_code
+            for i in range(12)
+        ]
+        self.assertEqual((codes[0], codes[-1]), (400, 429))
+
     def test_email_verification_token(self):
         from accounts.views import make_verification_token
         u = User.objects.create_user("v", "v@universite.example", PWD)
@@ -276,6 +336,8 @@ class AuthTests(TestCase):
         self.assertEqual(r.status_code, 200)
         u.refresh_from_db()
         self.assertTrue(u.email_verified)
+        r = self.client.post("/api/auth/verify/", {"token": 12}, format="json", HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(r.status_code, 400)
         r = self.client.post("/api/auth/verify/", {"token": "falsifie"}, format="json", HTTP_X_CSRFTOKEN=token)
         self.assertEqual(r.status_code, 400)
 

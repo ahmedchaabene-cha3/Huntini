@@ -3,8 +3,9 @@ from django.db.models import Avg, Count, F, Prefetch, Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework import generics, status
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -18,6 +19,7 @@ from config.pagination import OptionalPagination, paginate
 from . import constants as c
 from . import services
 from .models import AssetAccess, Comment, Dispute, Program, Report, Reward
+from .scope import parse_lines
 from .serializers import (
     CommentSerializer,
     DisputeSerializer,
@@ -30,13 +32,13 @@ from .serializers import (
     ReportListSerializer,
 )
 
-REWARDED = Q(reports__status__in=c.REWARDED_STATUSES)
+VALIDATED = Q(reports__status__in=c.VALIDATED_STATUSES)
 
 
 def program_qs():
     return Program.objects.select_related("owner").annotate(
         report_count=Count("reports", distinct=True),
-        validated_count=Count("reports", filter=REWARDED, distinct=True),
+        validated_count=Count("reports", filter=VALIDATED, distinct=True),
     )
 
 
@@ -65,11 +67,11 @@ class MetaView(APIView):
 
 class PublicStatsView(APIView):
     def get(self, request):
-        rewarded = Report.objects.filter(status__in=c.REWARDED_STATUSES)
+        validated = Report.objects.filter(status__in=c.VALIDATED_STATUSES)
         return Response({
             "programs": Program.objects.filter(status=c.PROGRAM_PUBLISHED).count(),
             "researchers": services.leaderboard_queryset().count(),
-            "validated": rewarded.count(),
+            "validated": validated.count(),
             "fixed": Report.objects.filter(status=c.STATUS_FIXED).count(),
         })
 
@@ -95,9 +97,8 @@ class ProgramListView(generics.ListAPIView):
         elif order == "name":
             qs = qs.order_by("name", "pk")
         else:
-            # Tri explicite pour la pagination. Avec l'agregation (Count), Meta.ordering est ignore :
-            # sans ORDER BY, la base renvoyait les programmes par ordre de creation, ordre conserve ici.
-            qs = qs.order_by("pk")
+            # Tri explicite : avec l'agregation (Count), Meta.ordering est ignore.
+            qs = qs.order_by(F("published_at").desc(nulls_last=True), "-pk")
         return qs
 
 
@@ -132,7 +133,7 @@ class ResearcherView(APIView):
     def get(self, request, username):
         user = get_object_or_404(User, username=username, role=User.Role.STUDENT, is_active=True)
         validated = (
-            user.reports.filter(status__in=c.REWARDED_STATUSES)
+            user.reports.filter(status__in=c.VALIDATED_STATUSES)
             .order_by("-qualified_at")
             .values("owasp", "severity_final", "points", "status", "qualified_at")
         )
@@ -320,6 +321,29 @@ def require_access(data, program=None):
         raise ValidationError({"asset": "Déposez un fichier ou décrivez un accès de test."})
 
 
+def is_submitted(request):
+    return str(request.data.get("submit", "")).lower() in ("1", "true")
+
+
+def require_authorization(data, program=None):
+    if not (data.get("authorization") or (program and program.authorization)):
+        raise ValidationError({"authorization": "L'autorisation signée est exigée avant l'envoi pour validation."})
+
+
+REVIEWED_LISTS = ("scope_in", "scope_out", "forbidden", "rules")
+
+
+def needs_new_review(program, data):
+    """Vrai si la modification touche ce que l'equipe Huntini a controle : cible, regles, autorisation ou sas."""
+    return (
+        data.get("kind", program.kind) != program.kind
+        or any(parse_lines(data.get(f, getattr(program, f))) != parse_lines(getattr(program, f)) for f in REVIEWED_LISTS)
+        or data.get("access_notes", program.access_notes).splitlines() != program.access_notes.splitlines()
+        or "authorization" in data
+        or ("asset" in data and bool(data["asset"] or program.asset))
+    )
+
+
 class OrgProgramListCreateView(APIView):
     permission_classes = [IsOrganization]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
@@ -331,10 +355,9 @@ class OrgProgramListCreateView(APIView):
     def post(self, request):
         ser = ProgramWriteSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        submit = str(request.data.get("submit", "")).lower() in ("1", "true")
-        if submit and not ser.validated_data.get("authorization"):
-            raise ValidationError({"authorization": "L'autorisation signée est exigée avant l'envoi pour validation."})
+        submit = is_submitted(request)
         if submit:
+            require_authorization(ser.validated_data)
             require_access(ser.validated_data)
         program = ser.save(owner=request.user, status=c.PROGRAM_PENDING if submit else c.PROGRAM_DRAFT)
         return Response(ProgramPrivateSerializer(program_qs().get(pk=program.pk)).data, status=201)
@@ -354,13 +377,14 @@ class OrgProgramDetailView(APIView):
         program = self.get_program(request, pk)
         ser = ProgramWriteSerializer(program, data=request.data, partial=True)
         ser.is_valid(raise_exception=True)
-        submit = str(request.data.get("submit", "")).lower() in ("1", "true")
         extra = {}
-        if submit and program.status in (c.PROGRAM_DRAFT, c.PROGRAM_CHANGES):
-            if not (ser.validated_data.get("authorization") or program.authorization):
-                raise ValidationError({"authorization": "L'autorisation signée est exigée avant l'envoi pour validation."})
+        if is_submitted(request) and program.status in (c.PROGRAM_DRAFT, c.PROGRAM_CHANGES):
+            require_authorization(ser.validated_data, program)
             require_access(ser.validated_data, program)
             extra["status"] = c.PROGRAM_PENDING
+        elif program.status == c.PROGRAM_PUBLISHED and needs_new_review(program, ser.validated_data):
+            require_access(ser.validated_data, program)
+            extra["status"] = c.PROGRAM_PENDING  # masque jusqu'au nouveau controle
         ser.save(**extra)
         return Response(ProgramPrivateSerializer(self.get_program(request, pk)).data)
 
@@ -374,7 +398,7 @@ class OrgProgramStatsView(APIView):
         reports = program.reports.all()
         by_status = dict(reports.values_list("status").annotate(n=Count("id")))
         by_sev = dict(
-            reports.filter(status__in=c.REWARDED_STATUSES).values_list("severity_final").annotate(n=Count("id"))
+            reports.filter(status__in=c.VALIDATED_STATUSES).values_list("severity_final").annotate(n=Count("id"))
         )
         by_owasp = list(reports.values("owasp").annotate(n=Count("id")).order_by("-n")[:5])
         return Response({
@@ -383,7 +407,7 @@ class OrgProgramStatsView(APIView):
             "by_status": [{"value": v, "label": label, "count": by_status.get(v, 0)} for v, label in c.REPORT_STATUS_CHOICES],
             "by_severity": [{"value": v, "label": label, "count": by_sev.get(v, 0)} for v, label in c.SEVERITY_CHOICES],
             "by_owasp": [{"value": r["owasp"], "label": c.OWASP_SHORT.get(r["owasp"]), "count": r["n"]} for r in by_owasp],
-            "points_awarded": sum(reports.filter(status__in=c.REWARDED_STATUSES).values_list("points", flat=True)),
+            "points_awarded": sum(reports.filter(status__in=c.VALIDATED_STATUSES).values_list("points", flat=True)),
             "avg_delay_days": avg_delay_days(reports),
             "researchers": reports.values("author").distinct().count(),
         })
@@ -537,6 +561,11 @@ class AdminProgramsView(generics.ListAPIView):
         return qs if st == "all" else qs.filter(status=st)
 
 
+class ProgramChanged(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_detail = "Le programme a changé depuis son ouverture. Relisez-le avant de décider."
+
+
 class AdminProgramReviewView(APIView):
     permission_classes = [IsPlatformAdmin]
 
@@ -550,12 +579,15 @@ class AdminProgramReviewView(APIView):
         note = str(request.data.get("note", "")).strip()
         if program.status != c.PROGRAM_PENDING:
             raise ValidationError({"detail": "Ce programme n'est pas en attente de validation."})
+        seen = request.data.get("updated_at")  # version que l'administrateur a sous les yeux
+        if seen and parse_datetime(str(seen)) != program.updated_at:
+            raise ProgramChanged()
         if decision == "publish":
             checks = request.data.get("checks") or {}
             if not all(checks.get(k) for k in ("authorization", "scope", "rules")):
                 raise ValidationError({"checks": "Cochez les trois contrôles avant de publier."})
             program.status = c.PROGRAM_PUBLISHED
-            program.published_at = timezone.now()
+            program.published_at = program.published_at or timezone.now()  # date de premiere publication
             program.review_note = ""
         elif decision == "changes":
             if not note:
@@ -616,7 +648,7 @@ class AdminUsersView(APIView):
         if q:
             qs = qs.filter(Q(username__icontains=q) | Q(email__icontains=q) | Q(display_name__icontains=q))
         if "page" not in request.query_params:
-            qs = qs[:200]  # sans pagination : liste plafonnee, comme a l'objectif 3
+            qs = qs[:200]  # sans pagination : liste plafonnee
         return paginate(request, qs, serialize=user_rows, page_size=20)
 
 

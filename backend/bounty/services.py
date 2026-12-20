@@ -207,12 +207,12 @@ def resolve_dispute(dispute, admin, decision, note):
 
 
 def leaderboard_queryset():
-    rewarded = Q(reports__status__in=c.REWARDED_STATUSES)
+    validated = Q(reports__status__in=c.VALIDATED_STATUSES)
     return (
         User.objects.filter(role=User.Role.STUDENT, is_active=True)
         .annotate(
-            total_points=Coalesce(Sum("reports__points", filter=rewarded), 0),
-            validated_count=Count("reports", filter=rewarded),
+            total_points=Coalesce(Sum("reports__points", filter=validated), 0),
+            validated_count=Count("reports", filter=validated),
         )
         .filter(total_points__gt=0)
         .order_by("-total_points", "-validated_count", "username")
@@ -244,11 +244,11 @@ def student_summary(user):
 
 
 def badges_for(user):
-    rewarded = user.reports.filter(status__in=c.REWARDED_STATUSES)
-    n = rewarded.count()
+    validated = user.reports.filter(status__in=c.VALIDATED_STATUSES)
+    n = validated.count()
     earned = {
         "first": n >= 1,
-        "critical": rewarded.filter(severity_final="critical").exists(),
+        "critical": validated.filter(severity_final="critical").exists(),
         "five": n >= 5,
         "ten": n >= 10,
         "fixer": user.reports.filter(status=c.STATUS_FIXED).exists(),

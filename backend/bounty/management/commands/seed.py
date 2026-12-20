@@ -1,7 +1,8 @@
-"""Donnees de demonstration, reprises du prototype de l'objectif 2.
+"""Donnees de demonstration.
 
     python manage.py seed           # ajoute les donnees si la base est vide
     python manage.py seed --reset   # efface tout et recommence
+    python manage.py seed --update  # ajoute recompenses et programmes recents sans rien effacer
 """
 import hashlib
 import struct
@@ -289,7 +290,7 @@ class Command(BaseCommand):
                 continue
             report.reward_offer = report.program.reward_offer
             Report.objects.filter(pk=report.pk).update(reward_offer=report.reward_offer)
-            reward = create_reward(report) if report.status in c.REWARDED_STATUSES else None
+            reward = create_reward(report) if report.status in c.VALIDATED_STATUSES else None
             if reward:
                 self.seed_reward(reward, report.program.owner)
                 rewards += 1
@@ -367,7 +368,7 @@ class Command(BaseCommand):
             fields["status"] = final
             Report.objects.filter(pk=r.pk).update(**fields)
             r.refresh_from_db()
-            reward = create_reward(r) if final in c.REWARDED_STATUSES else None
+            reward = create_reward(r) if final in c.VALIDATED_STATUSES else None
             if reward:
                 self.seed_reward(reward, org)
             Comment.objects.filter(report=r).update(created_at=created)

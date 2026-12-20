@@ -1,4 +1,4 @@
-"""Referentiels metier repris de l'objectif 1 (bareme, statuts, OWASP)."""
+"""Referentiels metier : bareme, statuts, OWASP, recompenses, badges."""
 
 SEVERITY_CHOICES = [
     ("critical", "Critique"),
@@ -83,8 +83,8 @@ TRANSITIONS = {
     STATUS_FIXED: set(),
 }
 
-# Statuts qui comptent dans le classement.
-REWARDED_STATUSES = (STATUS_VALID, STATUS_FIXED)
+# Failles reconnues : elles rapportent des points et comptent dans le classement.
+VALIDATED_STATUSES = (STATUS_VALID, STATUS_FIXED)
 OPEN_STATUSES = (STATUS_NEW, STATUS_REVIEW)
 DISPUTABLE_STATUSES = (STATUS_REFUSED, STATUS_DUPLICATE)
 
@@ -138,7 +138,7 @@ REWARD_STATUS_CHOICES = [
     (REWARD_DISPUTED, "Contestée"),
 ]
 
-# Badges (extension de l'objectif 1).
+# Badges.
 BADGES = [
     {"code": "first", "label": "Première faille", "description": "Une première faille validée."},
     {"code": "critical", "label": "Faille critique", "description": "Une faille critique validée."},

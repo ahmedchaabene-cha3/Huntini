@@ -14,17 +14,24 @@ SIGNATURES = {
 HOST_PATTERN = re.compile(r"^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
 
 
-def validate_upload(file, allowed=(".png", ".jpg", ".jpeg", ".pdf")):
+def _check_file(file, signatures, max_bytes):
+    """Controle commun. `signatures` : extension -> debuts de fichier admis (None : format sans signature)."""
     ext = Path(file.name).suffix.lower()
-    if ext not in allowed:
-        raise ValidationError(f"Format non accepté. Formats autorisés : {', '.join(a[1:].upper() for a in allowed)}.")
-    if file.size > settings.UPLOAD_MAX_BYTES:
-        raise ValidationError("Fichier trop volumineux (10 Mo maximum).")
+    if ext not in signatures:
+        formats = ", ".join(e[1:].upper() for e in signatures)
+        raise ValidationError(f"Format non accepté. Formats autorisés : {formats}.")
+    if file.size > max_bytes:
+        raise ValidationError(f"Fichier trop volumineux ({max_bytes // (1024 * 1024)} Mo maximum).")
     head = file.read(16)
     file.seek(0)
-    if not any(head.startswith(sig) for sig in SIGNATURES[ext]):
+    expected = signatures[ext]
+    if expected and not any(head.startswith(sig) for sig in expected):
         raise ValidationError("Le contenu du fichier ne correspond pas à son extension.")
     return file
+
+
+def validate_upload(file, allowed=(".png", ".jpg", ".jpeg", ".pdf")):
+    return _check_file(file, {ext: SIGNATURES[ext] for ext in allowed}, settings.UPLOAD_MAX_BYTES)
 
 
 def validate_scope_lines(lines, field):
@@ -42,18 +49,7 @@ TARGET_PATTERN = re.compile(r"^[\w][\w .,:()+/'’-]{2,79}$")
 
 
 def validate_asset(file):
-    ext = Path(file.name).suffix.lower()
-    if ext not in ASSET_SIGNATURES:
-        formats = ", ".join(a[1:].upper() for a in ASSET_SIGNATURES)
-        raise ValidationError(f"Format non accepté. Formats autorisés : {formats}.")
-    if file.size > settings.ASSET_MAX_BYTES:
-        raise ValidationError("Fichier trop volumineux (50 Mo maximum).")
-    head = file.read(16)
-    file.seek(0)
-    signatures = ASSET_SIGNATURES[ext]
-    if signatures and not any(head.startswith(sig) for sig in signatures):
-        raise ValidationError("Le contenu du fichier ne correspond pas à son extension.")
-    return file
+    return _check_file(file, ASSET_SIGNATURES, settings.ASSET_MAX_BYTES)
 
 
 def validate_target_names(lines, field):
