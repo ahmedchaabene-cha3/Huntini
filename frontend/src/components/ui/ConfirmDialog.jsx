@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { usePresence } from "../../hooks/usePresence";
 import { Spinner } from "./Feedback";
+import { tr } from "../../i18n";
 
 const FOCUSABLE = "button:not(:disabled), textarea, input, select, [href]";
 
@@ -19,7 +21,7 @@ export default function ConfirmDialog({
   open,
   title,
   children,
-  confirmLabel = "Confirmer",
+  confirmLabel = tr("Confirmer"),
   tone = "primary",
   busy,
   onConfirm,
@@ -70,7 +72,8 @@ export default function ConfirmDialog({
     danger: "btn-danger-solid",
     success: "btn-success",
   }[view.tone];
-  return (
+  // Portail : l'animation des pages (transform) limiterait sinon le fond au contenu.
+  return createPortal(
     // Le clic sur le fond est un raccourci souris ; au clavier, Echap ferme la boite.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
@@ -96,7 +99,7 @@ export default function ConfirmDialog({
             onClick={onClose}
             disabled={busy || leaving}
           >
-            Annuler
+            {tr("Annuler")}
           </button>
           <button
             type="button"
@@ -110,6 +113,7 @@ export default function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -4,17 +4,19 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { reportApi } from "../../services/endpoints";
 import { SEVERITY, STATUSES } from "../../utils/constants";
-import { formatDate, formatSize, timeAgo } from "../../utils/format";
+import { formatDate, formatSize, rewardLabel, timeAgo } from "../../utils/format";
 import { Workflow } from "../ui/Bounty";
 import Button from "../ui/Button";
 import { Avatar } from "../ui/Chips";
 import { Counter } from "../ui/Field";
 import Notice from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
+import { tr } from "../../i18n";
 
 function eventTone(body) {
-  if (/validée|corrigée|rouvert/i.test(body)) return "ev-valid";
-  if (/refusé|doublon|contestée/i.test(body)) return "ev-bad";
+  if (/contestée/i.test(body)) return "ev-bad";
+  if (/validée|corrigée|rouvert|versée|reçue/i.test(body)) return "ev-valid";
+  if (/refusé|doublon/i.test(body)) return "ev-bad";
   if (/analyse/i.test(body)) return "ev-review";
   return "";
 }
@@ -33,7 +35,7 @@ export function CommentThread({ report, onAdded }) {
   async function post(e) {
     e.preventDefault();
     if (!body.trim()) {
-      setError("Le commentaire est vide.");
+      setError(tr("Le commentaire est vide."));
       return;
     }
     setSending(true);
@@ -42,7 +44,7 @@ export function CommentThread({ report, onAdded }) {
       const c = await reportApi.comment(report.id, body.trim());
       onAdded(c);
       setBody("");
-      toast.success("Commentaire envoyé.");
+      toast.success(tr("Commentaire envoyé."));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -53,7 +55,7 @@ export function CommentThread({ report, onAdded }) {
   return (
     <section className="card" aria-labelledby="thread-title">
       <h2 id="thread-title" className="mb-4">
-        Échanges <span className="print-only">et chronologie</span>
+        {tr("Échanges")} <span className="print-only">{tr("et chronologie")}</span>
       </h2>
       <ol className="thread">
         {report.comments.map((c) =>
@@ -73,6 +75,7 @@ export function CommentThread({ report, onAdded }) {
           ) : (
             <li key={c.id} className="comment">
               <Avatar
+                avatar={c.author.avatar}
                 initials={c.author.initials}
                 org={c.author.role === "organization"}
                 system={c.author.role === "admin"}
@@ -81,7 +84,7 @@ export function CommentThread({ report, onAdded }) {
                 <div className="who">
                   {c.author.name}
                   {c.author.username === user?.username && (
-                    <span className="muted"> (vous)</span>
+                    <span className="muted"> {tr("(vous)")}</span>
                   )}{" "}
                   <time className="when" dateTime={c.created_at} title={formatDate(c.created_at)}>
                     · {timeAgo(c.created_at)}
@@ -97,7 +100,7 @@ export function CommentThread({ report, onAdded }) {
       <form onSubmit={post} className="mt-4 no-print">
         <label className="field" htmlFor="comment-body">
           <span className="lab">
-            <span>Votre commentaire</span>
+            <span>{tr("Votre commentaire")}</span>
             <Counter value={body} max={4000} />
           </span>
           <textarea
@@ -112,7 +115,7 @@ export function CommentThread({ report, onAdded }) {
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) post(e);
             }}
-            placeholder="Précision, question, preuve complémentaire…"
+            placeholder={tr("Précision, question, preuve complémentaire…")}
             aria-invalid={error ? "true" : undefined}
             aria-describedby={error ? "comment-body-err" : "comment-body-hint"}
           />
@@ -122,13 +125,13 @@ export function CommentThread({ report, onAdded }) {
             </span>
           ) : (
             <span className="hint" id="comment-body-hint">
-              Ctrl + Entrée pour envoyer.
+              {tr("Ctrl + Entrée pour envoyer.")}
             </span>
           )}
         </label>
         <div className="row mt-3">
           <Button type="submit" variant="secondary" icon={Send} loading={sending}>
-            Envoyer le commentaire
+            {tr("Envoyer le commentaire")}
           </Button>
         </div>
       </form>
@@ -137,10 +140,10 @@ export function CommentThread({ report, onAdded }) {
 }
 
 const SCOPE_TEXT = {
-  in: ["ok", CircleCheck, "Vérification automatique : cible dans le périmètre du programme."],
-  out: ["bad", AlertTriangle, "Attention : la cible est désormais hors périmètre."],
-  unlisted: ["bad", AlertTriangle, "Attention : la cible ne figure plus dans le périmètre."],
-  invalid: ["bad", AlertTriangle, "Cible invalide."],
+  in: ["ok", CircleCheck, tr("Vérification automatique : cible dans le périmètre du programme.")],
+  out: ["bad", AlertTriangle, tr("Attention : la cible est désormais hors périmètre.")],
+  unlisted: ["bad", AlertTriangle, tr("Attention : la cible ne figure plus dans le périmètre.")],
+  invalid: ["bad", AlertTriangle, tr("Cible invalide.")],
 };
 
 /**
@@ -150,28 +153,34 @@ const SCOPE_TEXT = {
 function PrintSummary({ report }) {
   const severity = report.severity_final || report.severity_estimated;
   const rows = [
-    ["Programme", report.program.name],
-    ["Auteur", report.author],
-    ["Envoyé le", formatDate(report.created_at)],
-    ["Cible testée", report.target_url],
-    ["Type de faille (OWASP)", report.owasp_label],
-    ["Gravité estimée", SEVERITY[report.severity_estimated]?.label],
+    [tr("Programme"), report.program.name],
+    [tr("Auteur"), report.author],
+    [tr("Envoyé le"), formatDate(report.created_at)],
+    [tr("Cible testée"), report.target_url],
+    [tr("Type de faille (OWASP)"), report.owasp_label],
+    [tr("Gravité estimée"), SEVERITY[report.severity_estimated]?.label],
     [
-      "Gravité retenue",
-      report.severity_final ? SEVERITY[report.severity_final]?.label : "Non qualifiée",
+      tr("Gravité retenue"),
+      report.severity_final ? SEVERITY[report.severity_final]?.label : tr("Non qualifiée"),
     ],
-    ["Statut", STATUSES[report.status]],
+    [tr("Statut"), STATUSES[report.status]],
     ["Points", ["valid", "fixed"].includes(report.status) ? `+${report.points}` : "0"],
+    ...(report.reward
+      ? [[tr("Récompense"), `${rewardLabel(report.reward)} (${report.reward.status_label})`]]
+      : []),
   ];
   return (
     <div className="print-only print-summary">
       <div className="print-brand">
-        <strong>Huntini</strong> · Rapport de vulnérabilité{" "}
+        <strong>Huntini</strong> {tr("· Rapport de vulnérabilité")}{" "}
         <span className="mono">{report.ref}</span>
       </div>
       <p className="print-note">
-        Document confidentiel : ne pas divulguer avant la correction de la faille. Exporté le{" "}
-        {formatDate(new Date().toISOString())}. Gravité : {SEVERITY[severity]?.label}.
+        {tr(
+          "Document confidentiel : ne pas divulguer avant la correction de la faille. Exporté le",
+        )}{" "}
+        {formatDate(new Date().toISOString())}
+        {tr(". Gravité :")} {SEVERITY[severity]?.label}.
       </p>
       <dl className="print-meta">
         {rows.map(([k, v]) => (
@@ -201,23 +210,28 @@ export default function ReportView({ report, setReport, crumbs, side, followNote
       <PageHeader
         title={report.title}
         crumbs={[...crumbs, { label: report.ref, mono: true }]}
-        sub={`${report.program.name} · par ${report.author} · envoyé ${timeAgo(report.created_at)}`}
+        sub={tr(
+          "{0} · par {1} · envoyé {2}",
+          report.program.name,
+          report.author,
+          timeAgo(report.created_at),
+        )}
         actions={
           <Button
             variant="secondary"
             icon={FileDown}
             onClick={() => window.print()}
             className="no-print"
-            title="Ouvre la boîte d’impression : choisissez « Enregistrer au format PDF »"
+            title={tr("Ouvre la boîte d’impression : choisissez « Enregistrer au format PDF »")}
           >
-            Exporter en PDF
+            {tr("Exporter en PDF")}
           </Button>
         }
       />
       <section className="card stack" aria-labelledby="follow-title">
         <div className="row between">
           <h2 id="follow-title" className="h3">
-            Suivi
+            {tr("Suivi")}
           </h2>
           {followNote && <span className="small muted">{followNote}</span>}
         </div>
@@ -226,14 +240,14 @@ export default function ReportView({ report, setReport, crumbs, side, followNote
       <div className="split">
         <div className="stack-l">
           <section className="card stack" aria-labelledby="details-title">
-            <h2 id="details-title">Détails du rapport</h2>
+            <h2 id="details-title">{tr("Détails du rapport")}</h2>
             <div className="grid g2">
               <div>
-                <div className="muted small">Cible testée</div>
+                <div className="muted small">{tr("Cible testée")}</div>
                 <div className="mono small break-all">{report.target_url}</div>
               </div>
               <div>
-                <div className="muted small">Type de faille (OWASP)</div>
+                <div className="muted small">{tr("Type de faille (OWASP)")}</div>
                 <div className="small">{report.owasp_label}</div>
               </div>
             </div>
@@ -241,7 +255,7 @@ export default function ReportView({ report, setReport, crumbs, side, followNote
               {text}
             </Notice>
             <div>
-              <h3 className="mb-2">Étapes de reproduction</h3>
+              <h3 className="mb-2">{tr("Étapes de reproduction")}</h3>
               <pre className="steps">{report.steps}</pre>
             </div>
             {report.impact && (
@@ -251,16 +265,16 @@ export default function ReportView({ report, setReport, crumbs, side, followNote
               </div>
             )}
             <div>
-              <h3 className="mb-2">Preuve</h3>
+              <h3 className="mb-2">{tr("Preuve")}</h3>
               {report.attachment ? (
                 <a className="scope-item attachment-link" href={report.attachment.url}>
                   <Paperclip size={16} aria-hidden="true" />
                   {report.attachment.name} · {formatSize(report.attachment.size)}
                   <Download size={16} aria-hidden="true" className="ml-auto no-print" />
-                  <span className="sr-only">Télécharger</span>
+                  <span className="sr-only">{tr("Télécharger")}</span>
                 </a>
               ) : (
-                <p className="muted small">Aucun fichier joint.</p>
+                <p className="muted small">{tr("Aucun fichier joint.")}</p>
               )}
             </div>
           </section>
@@ -269,7 +283,7 @@ export default function ReportView({ report, setReport, crumbs, side, followNote
             onAdded={(c) => setReport((r) => ({ ...r, comments: [...r.comments, c] }))}
           />
         </div>
-        <aside className="stack-l sticky-side no-print" aria-label="Actions et résumé">
+        <aside className="stack-l sticky-side no-print" aria-label={tr("Actions et résumé")}>
           {side}
         </aside>
       </div>

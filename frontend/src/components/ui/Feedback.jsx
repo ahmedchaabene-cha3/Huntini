@@ -1,17 +1,19 @@
 // Etats d'ecran partages : vide, erreur, chargement (spinner et squelettes).
 import { Link } from "react-router-dom";
 import { AlertTriangle, Loader2, SearchX } from "lucide-react";
+import { tr } from "../../i18n";
 
 /**
  * Etat vide (ou de confirmation) avec icone, titre, texte et action.
  *
  * Props :
- * - icon : icone Lucide ; title : titre ; children : texte d'explication ; action : bouton/lien
+ * - icon : icone Lucide, ou art : illustration qui la remplace ; title : titre ; children : texte d'explication ; action : bouton/lien
  * - titleAs : balise du titre ("h2" par defaut ; "h3" dans une carte deja titree en h2,
  *   "h1" pour une page entiere) afin de garder une hierarchie de titres correcte.
  */
 export function EmptyState({
   icon: Icon = SearchX,
+  art,
   title,
   titleAs: Title = "h2",
   children,
@@ -19,9 +21,11 @@ export function EmptyState({
 }) {
   return (
     <div className="empty">
-      <span className="ico">
-        <Icon aria-hidden="true" />
-      </span>
+      {art || (
+        <span className="ico">
+          <Icon aria-hidden="true" />
+        </span>
+      )}
       <Title className="empty-title">{title}</Title>
       {children && <p className="muted small">{children}</p>}
       {action}
@@ -42,22 +46,22 @@ export function ErrorState({ error, onRetry, titleAs = "h2" }) {
       <EmptyState
         icon={AlertTriangle}
         titleAs={titleAs}
-        title={notFound ? "Page introuvable" : "Chargement impossible"}
+        title={notFound ? tr("Page introuvable") : tr("Chargement impossible")}
         action={
           notFound ? (
             <Link className="btn btn-secondary" to="/">
-              Retour à l’accueil
+              {tr("Retour à l’accueil")}
             </Link>
           ) : (
             onRetry && (
               <button type="button" className="btn btn-secondary" onClick={onRetry}>
-                Réessayer
+                {tr("Réessayer")}
               </button>
             )
           )
         }
       >
-        {notFound ? "Cette ressource n’existe pas ou vous n’y avez pas accès." : error?.message}
+        {notFound ? tr("Cette ressource n’existe pas ou vous n’y avez pas accès.") : error?.message}
       </EmptyState>
     </div>
   );
@@ -72,7 +76,7 @@ export { PageLoader } from "./PageLoader";
 function Skeleton({ className = "", children }) {
   return (
     <div className={className} role="status">
-      <span className="sr-only">Chargement…</span>
+      <span className="sr-only">{tr("Chargement…")}</span>
       <div aria-hidden="true" className="contents">
         {children}
       </div>

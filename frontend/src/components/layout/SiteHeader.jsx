@@ -4,13 +4,16 @@ import { LayoutDashboard, LogOut, Menu, Search, User, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { ROLE_HOME, ROLE_LABEL } from "../../utils/roles";
+import { Avatar } from "../ui/Chips";
 import Logo from "../ui/Logo";
+import { lang, switchLanguage, tr } from "../../i18n";
 
 const NAV = [
-  ["/programmes", "Programmes"],
-  ["/classement", "Classement"],
-  ["/comment-ca-marche", "Comment ça marche"],
-  ["/a-propos", "À propos"],
+  ["/programmes", tr("Programmes")],
+  ["/classement", tr("Classement")],
+  ["/comment-ca-marche", tr("Comment ça marche")],
+  ["/apprendre", "Academy"],
+  ["/a-propos", tr("À propos")],
 ];
 
 export default function SiteHeader() {
@@ -83,7 +86,7 @@ export default function SiteHeader() {
 
   async function onLogout() {
     await logout();
-    toast.success("Vous êtes déconnecté.");
+    toast.success(tr("Vous êtes déconnecté."));
     navigate("/");
   }
 
@@ -95,7 +98,7 @@ export default function SiteHeader() {
           ref={burgerRef}
           className="btn btn-ghost btn-icon burger"
           type="button"
-          aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-label={menuOpen ? tr("Fermer le menu") : tr("Ouvrir le menu")}
           aria-expanded={menuOpen}
           aria-controls="main-menu"
           onClick={() => setMenuOpen((o) => !o)}
@@ -103,6 +106,18 @@ export default function SiteHeader() {
           {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
         </button>
         <div className="head-actions">
+          <button
+            type="button"
+            className="btn btn-ghost lang-switch"
+            lang={lang === "en" ? "fr" : "en"}
+            aria-label={
+              lang === "en" ? "FR : passer le site en français" : "EN: view the site in English"
+            }
+            title={lang === "en" ? "Français" : "English"}
+            onClick={switchLanguage}
+          >
+            {lang === "en" ? "FR" : "EN"}
+          </button>
           {user ? (
             <div className="user-menu" ref={userRef}>
               {/* Bouton depliant (motif « disclosure ») : une simple liste de liens, sans role
@@ -115,13 +130,12 @@ export default function SiteHeader() {
                 aria-controls="user-dropdown"
                 onClick={() => setUserOpen((o) => !o)}
               >
-                <span
-                  className={`avatar${user.role === "organization" ? " org" : ""}`}
-                  aria-hidden="true"
-                >
-                  {user.initials}
-                </span>
-                <span className="pill-label">Mon espace</span>
+                <Avatar
+                  avatar={user.avatar}
+                  initials={user.initials}
+                  org={user.role === "organization"}
+                />
+                <span className="pill-label">{tr("Mon espace")}</span>
               </button>
               {userOpen && (
                 <div className="dropdown" id="user-dropdown">
@@ -133,17 +147,17 @@ export default function SiteHeader() {
                   </div>
                   <Link to={ROLE_HOME[user.role]}>
                     <LayoutDashboard size={16} aria-hidden="true" />
-                    Tableau de bord
+                    {tr("Tableau de bord")}
                   </Link>
                   {user.role === "student" && (
                     <Link to={`/chercheurs/${user.username}`}>
                       <User size={16} aria-hidden="true" />
-                      Profil public
+                      {tr("Profil public")}
                     </Link>
                   )}
                   <button type="button" className="danger" onClick={onLogout}>
                     <LogOut size={16} aria-hidden="true" />
-                    Se déconnecter
+                    {tr("Se déconnecter")}
                   </button>
                 </div>
               )}
@@ -151,10 +165,10 @@ export default function SiteHeader() {
           ) : (
             <>
               <Link className="btn btn-ghost" to="/connexion" state={{ from: location }}>
-                Connexion
+                {tr("Connexion")}
               </Link>
               <Link className="btn btn-primary" to="/inscription">
-                S’inscrire
+                {tr("S’inscrire")}
               </Link>
             </>
           )}
@@ -164,8 +178,8 @@ export default function SiteHeader() {
           <input
             ref={searchRef}
             type="search"
-            placeholder="Rechercher un programme"
-            aria-label="Rechercher un programme"
+            placeholder={tr("Rechercher un programme")}
+            aria-label={tr("Rechercher un programme")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -176,7 +190,7 @@ export default function SiteHeader() {
         <nav
           id="main-menu"
           className={`menu${menuOpen ? " open" : ""}`}
-          aria-label="Navigation principale"
+          aria-label={tr("Navigation principale")}
         >
           {NAV.map(([to, label]) => (
             <NavLink key={to} to={to}>

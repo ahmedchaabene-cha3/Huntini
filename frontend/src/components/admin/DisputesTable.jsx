@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { timeAgo } from "../../utils/format";
 import { StatusChip } from "../ui/Chips";
 import TableScroll from "../ui/TableScroll";
+import { tr } from "../../i18n";
 
 /**
  * Tableau des litiges (tableau de bord et page Litiges de l'administration).
@@ -10,14 +11,14 @@ import TableScroll from "../ui/TableScroll";
  */
 export default function DisputesTable({ disputes }) {
   return (
-    <TableScroll label="Litiges">
+    <TableScroll label={tr("Litiges")}>
       <table>
         <thead>
           <tr>
-            <th scope="col">Litige</th>
-            <th scope="col">Décision contestée</th>
+            <th scope="col">{tr("Litige")}</th>
+            <th scope="col">{tr("Décision contestée")}</th>
             <th scope="col" className="hide-s">
-              Ouvert
+              {tr("Ouvert")}
             </th>
             <th scope="col">
               <span className="sr-only">Action</span>
@@ -32,7 +33,7 @@ export default function DisputesTable({ disputes }) {
                   {d.report.ref} · {d.report.title}
                 </Link>
                 <div className="muted hide-s">
-                  contesté par {d.report.author} · {d.report.program}
+                  {tr("contesté par")} {d.report.author} · {d.report.program}
                 </div>
               </td>
               <td>
@@ -43,9 +44,13 @@ export default function DisputesTable({ disputes }) {
                 <Link
                   className="btn btn-secondary btn-sm"
                   to={`/administration/litiges/${d.id}`}
-                  aria-label={`${d.status === "open" ? "Arbitrer" : "Voir"} le litige ${d.report.ref}`}
+                  aria-label={tr(
+                    "{0} le litige {1}",
+                    d.status === "open" ? tr("Arbitrer") : tr("Voir"),
+                    d.report.ref,
+                  )}
                 >
-                  {d.status === "open" ? "Arbitrer" : "Voir"}
+                  {d.status === "open" ? tr("Arbitrer") : tr("Voir")}
                 </Link>
               </td>
             </tr>

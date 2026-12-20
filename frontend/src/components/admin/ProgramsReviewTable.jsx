@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { timeAgo } from "../../utils/format";
 import { ProgramStatusChip } from "../ui/Chips";
 import TableScroll from "../ui/TableScroll";
+import { tr } from "../../i18n";
 
 /**
  * Tableau des programmes cote administration (a valider, publies...).
@@ -10,19 +11,19 @@ import TableScroll from "../ui/TableScroll";
  */
 export default function ProgramsReviewTable({ programs, showStatus = false }) {
   return (
-    <TableScroll label="Programmes">
+    <TableScroll label={tr("Programmes")}>
       <table>
         <thead>
           <tr>
-            <th scope="col">Programme</th>
+            <th scope="col">{tr("Programme")}</th>
             <th scope="col" className="hide-s">
-              Périmètre
+              {tr("Périmètre")}
             </th>
             {showStatus ? (
-              <th scope="col">État</th>
+              <th scope="col">{tr("État")}</th>
             ) : (
               <th scope="col" className="hide-s">
-                Reçu
+                {tr("Reçu")}
               </th>
             )}
             <th scope="col">
@@ -49,9 +50,9 @@ export default function ProgramsReviewTable({ programs, showStatus = false }) {
                 <Link
                   className="btn btn-secondary btn-sm"
                   to={`/administration/programmes/${p.id}`}
-                  aria-label={`${p.status === "pending" ? "Examiner" : "Ouvrir"} ${p.name}`}
+                  aria-label={`${p.status === "pending" ? tr("Examiner") : tr("Ouvrir")} ${p.name}`}
                 >
-                  {p.status === "pending" ? "Examiner" : "Ouvrir"}
+                  {p.status === "pending" ? tr("Examiner") : tr("Ouvrir")}
                 </Link>
               </td>
             </tr>

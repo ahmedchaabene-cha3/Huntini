@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { tr } from "../../i18n";
 
 /** Symbole de la charte : viseur d'un perimetre + initiale H. */
 export function LogoMark(props) {
@@ -21,7 +22,7 @@ export function LogoMark(props) {
 
 export default function Logo() {
   return (
-    <Link className="logo" to="/" aria-label="Huntini, accueil">
+    <Link className="logo" to="/" aria-label={tr("Huntini, accueil")}>
       <LogoMark />
       Huntini
     </Link>

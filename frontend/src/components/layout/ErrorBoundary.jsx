@@ -1,5 +1,6 @@
 import { Component } from "react";
 import ErrorScreen from "./ErrorScreen";
+import { tr } from "../../i18n";
 
 /**
  * Filet de securite global : intercepte une erreur JavaScript de rendu survenue hors des
@@ -24,8 +25,10 @@ export default class ErrorBoundary extends Component {
     return (
       <ErrorScreen
         fullPage
-        title="Une erreur est survenue"
-        message="L’application a rencontré un problème inattendu. Rechargez la page ; si le problème persiste, signalez-le-nous depuis la page Contact."
+        title={tr("Une erreur est survenue")}
+        message={tr(
+          "L’application a rencontré un problème inattendu. Rechargez la page ; si le problème persiste, signalez-le-nous depuis la page Contact.",
+        )}
       />
     );
   }

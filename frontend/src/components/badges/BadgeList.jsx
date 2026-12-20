@@ -1,4 +1,5 @@
 import { Award } from "lucide-react";
+import { tr } from "../../i18n";
 
 /**
  * Liste des badges (profil public et page « Mes badges »).
@@ -19,9 +20,9 @@ export default function BadgeList({ badges }) {
               <div className="row between">
                 <strong className="small">{b.label}</strong>
                 {b.earned ? (
-                  <span className="chip st-valid">Obtenu</span>
+                  <span className="chip st-valid">{tr("Obtenu")}</span>
                 ) : (
-                  <span className="micro muted">À débloquer</span>
+                  <span className="micro muted">{tr("À débloquer")}</span>
                 )}
               </div>
               <div className="micro muted">{b.description}</div>
@@ -29,7 +30,7 @@ export default function BadgeList({ badges }) {
                 <div
                   className="progress"
                   role="progressbar"
-                  aria-label={`Progression du badge ${b.label}`}
+                  aria-label={tr("Progression du badge {0}", b.label)}
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={pct}

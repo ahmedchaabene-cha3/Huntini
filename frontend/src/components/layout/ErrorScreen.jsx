@@ -1,4 +1,5 @@
 import { AlertTriangle, Compass, Home, RotateCcw } from "lucide-react";
+import { tr } from "../../i18n";
 
 /**
  * Ecran d'erreur dans la charte, sans aucune trace technique pour l'utilisateur.
@@ -33,12 +34,12 @@ export default function ErrorScreen({
               onClick={onRetry || (() => window.location.reload())}
             >
               <RotateCcw size={16} aria-hidden="true" />
-              Réessayer
+              {tr("Réessayer")}
             </button>
           )}
           <a className={`btn ${notFound ? "btn-primary" : "btn-secondary"}`} href="/">
             <Home size={16} aria-hidden="true" />
-            Retour à l’accueil
+            {tr("Retour à l’accueil")}
           </a>
         </div>
       </div>

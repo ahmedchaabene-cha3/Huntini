@@ -15,36 +15,37 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import { ROLE_HOME } from "../../utils/roles";
 import { PageLoader } from "../ui/PageLoader";
+import { tr } from "../../i18n";
 
 // Layout des espaces connectes, charge a la demande (routes/loaders.js) : un visiteur ne
 // telecharge ni la barre laterale ni ses icones.
 
 const SIDEBARS = {
   student: {
-    title: "Espace étudiant",
+    title: tr("Espace étudiant"),
     links: [
-      ["/etudiant", "Tableau de bord", LayoutDashboard, true],
-      ["/etudiant/rapports", "Mes rapports", FileText],
-      ["/etudiant/badges", "Mes badges", Award],
-      ["/etudiant/profil", "Mon profil", UserRound],
+      ["/etudiant", tr("Tableau de bord"), LayoutDashboard, true],
+      ["/etudiant/rapports", tr("Mes rapports"), FileText],
+      ["/etudiant/badges", tr("Mes badges"), Award],
+      ["/etudiant/profil", tr("Mon profil"), UserRound],
     ],
   },
   organization: {
-    title: "Espace organisation",
+    title: tr("Espace organisation"),
     links: [
-      ["/organisation", "Tableau de bord", LayoutDashboard, true],
-      ["/organisation/programmes", "Mes programmes", Target],
-      ["/organisation/rapports", "Rapports reçus", Inbox],
-      ["/organisation/profil", "Profil de l’organisation", Building2],
+      ["/organisation", tr("Tableau de bord"), LayoutDashboard, true],
+      ["/organisation/programmes", tr("Mes programmes"), Target],
+      ["/organisation/rapports", tr("Rapports reçus"), Inbox],
+      ["/organisation/profil", tr("Profil de l’organisation"), Building2],
     ],
   },
   admin: {
     title: "Administration",
     links: [
-      ["/administration", "Tableau de bord", LayoutDashboard, true],
-      ["/administration/programmes", "Programmes à valider", ClipboardCheck],
-      ["/administration/litiges", "Litiges", Gavel],
-      ["/administration/utilisateurs", "Utilisateurs", Users],
+      ["/administration", tr("Tableau de bord"), LayoutDashboard, true],
+      ["/administration/programmes", tr("Programmes à valider"), ClipboardCheck],
+      ["/administration/litiges", tr("Litiges"), Gavel],
+      ["/administration/utilisateurs", tr("Utilisateurs"), Users],
     ],
   },
 };
@@ -74,7 +75,7 @@ export default function AppLayout({ role }) {
             <div className="sep" role="presentation" />
             <NavLink to="/programmes">
               <ListChecks size={18} aria-hidden="true" />
-              Trouver un programme
+              {tr("Trouver un programme")}
             </NavLink>
           </>
         )}

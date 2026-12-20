@@ -6,6 +6,7 @@ import { ROLE_HOME } from "../../utils/roles";
 import { PageLoader } from "../ui/PageLoader";
 import SiteFooter from "./SiteFooter";
 import SiteHeader from "./SiteHeader";
+import { tr } from "../../i18n";
 
 /** Remonte en haut de page et deplace le focus sur le contenu a chaque navigation
  *  (les lecteurs d'ecran annoncent ainsi la nouvelle page). */
@@ -41,7 +42,7 @@ export function SiteLayout() {
   return (
     <>
       <a className="skip-link" href="#contenu">
-        Aller au contenu
+        {tr("Aller au contenu")}
       </a>
       <RouteFocus />
       <SiteHeader />
@@ -53,11 +54,14 @@ export function SiteLayout() {
   );
 }
 
-/** Pages reservees aux visiteurs non connectes (connexion, inscription). */
-export function GuestOnly({ children }) {
+/** Pages reservees aux visiteurs non connectes (connexion, inscription).
+ *  signup : apres l'inscription, un compte non verifie passe d'abord par la page de verification. */
+export function GuestOnly({ signup = false, children }) {
   const { user, ready } = useAuth();
   const location = useLocation();
   if (!ready) return <PageLoader />;
+  if (user && signup && !user.email_verified)
+    return <Navigate to="/inscription/verification" replace />;
   if (user) return <Navigate to={location.state?.from?.pathname || ROLE_HOME[user.role]} replace />;
   return children;
 }

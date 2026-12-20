@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { pageWindow } from "../../utils/pagination";
+import { tr } from "../../i18n";
 
 /**
  * Pagination accessible : <nav> nommee, boutons Precedent / Suivant et numeros de page
@@ -18,8 +19,11 @@ export default function Pagination({ page, pages, onChange, label = "Pagination"
         onClick={() => onChange(page - 1)}
       >
         <ChevronLeft size={16} aria-hidden="true" />
-        <span className="hide-s">Précédent</span>
-        <span className="sr-only"> (page {page - 1})</span>
+        <span className="hide-s">{tr("Précédent")}</span>
+        <span className="sr-only">
+          {" "}
+          {tr("(page")} {page - 1})
+        </span>
       </button>
       <ul>
         {pageWindow(page, pages).map((p, i) =>
@@ -33,7 +37,7 @@ export default function Pagination({ page, pages, onChange, label = "Pagination"
                 type="button"
                 className="pagination-page"
                 aria-current={p === page ? "page" : undefined}
-                aria-label={`Page ${p} sur ${pages}`}
+                aria-label={tr("Page {0} sur {1}", p, pages)}
                 onClick={() => onChange(p)}
               >
                 {p}
@@ -48,8 +52,11 @@ export default function Pagination({ page, pages, onChange, label = "Pagination"
         disabled={page >= pages}
         onClick={() => onChange(page + 1)}
       >
-        <span className="hide-s">Suivant</span>
-        <span className="sr-only"> (page {page + 1})</span>
+        <span className="hide-s">{tr("Suivant")}</span>
+        <span className="sr-only">
+          {" "}
+          {tr("(page")} {page + 1})
+        </span>
         <ChevronRight size={16} aria-hidden="true" />
       </button>
     </nav>

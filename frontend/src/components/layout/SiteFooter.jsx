@@ -1,29 +1,31 @@
 import { Link } from "react-router-dom";
 import { LogoMark } from "../ui/Logo";
+import { tr } from "../../i18n";
 
 const COLUMNS = [
   [
-    "Plateforme",
+    tr("Plateforme"),
     [
-      ["/programmes", "Programmes"],
-      ["/classement", "Classement"],
-      ["/comment-ca-marche", "Comment ça marche"],
+      ["/programmes", tr("Programmes")],
+      ["/classement", tr("Classement")],
+      ["/comment-ca-marche", tr("Comment ça marche")],
       ["/guides", "Guides"],
+      ["/apprendre", tr("Academy (bientôt)")],
     ],
   ],
   [
     "Huntini",
     [
-      ["/a-propos", "À propos"],
+      ["/a-propos", tr("À propos")],
       ["/contact", "Contact"],
-      ["/contact?sujet=security", "Signaler une faille de Huntini"],
+      ["/contact?sujet=security", tr("Signaler une faille de Huntini")],
     ],
   ],
   [
-    "Légal",
+    tr("Légal"),
     [
-      ["/mentions-legales", "Mentions légales"],
-      ["/comment-ca-marche#regles", "Règles d’engagement"],
+      ["/mentions-legales", tr("Mentions légales")],
+      ["/comment-ca-marche#regles", tr("Règles d’engagement")],
     ],
   ],
 ];
@@ -34,17 +36,18 @@ export default function SiteFooter() {
     <footer className="site-foot">
       <div className="wrap">
         <div className="stack">
-          <Link className="logo" to="/" aria-label="Huntini, accueil">
+          <Link className="logo" to="/" aria-label={tr("Huntini, accueil")}>
             <LogoMark />
             Huntini
           </Link>
           <p>
-            Le bug bounty universitaire : un cadre légal pour apprendre, des rapports utiles pour
-            les organisations locales.
+            {tr(
+              "Le bug bounty universitaire : un cadre légal pour apprendre, des rapports utiles pour les organisations locales.",
+            )}
           </p>
         </div>
         {COLUMNS.map(([title, links]) => (
-          <nav key={title} aria-label={`Pied de page : ${title}`}>
+          <nav key={title} aria-label={tr("Pied de page : {0}", title)}>
             <h2>{title}</h2>
             <ul>
               {links.map(([to, label]) => (

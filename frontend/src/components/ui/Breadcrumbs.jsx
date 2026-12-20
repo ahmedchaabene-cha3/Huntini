@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
+import { tr } from "../../i18n";
 
 /**
  * Fil d'Ariane (liste ordonnee dans un <nav> nomme).
@@ -10,7 +11,7 @@ import { ChevronRight } from "lucide-react";
  */
 export default function Breadcrumbs({ items }) {
   return (
-    <nav className="crumbs-nav" aria-label="Fil d’Ariane">
+    <nav className="crumbs-nav" aria-label={tr("Fil d’Ariane")}>
       <ol className="crumbs">
         {items.map((it, i) => (
           <li key={it.to || it.label}>

@@ -1,6 +1,7 @@
 import { cloneElement, isValidElement, useRef, useState } from "react";
 import { AlertCircle, Eye, EyeOff, FileText, Paperclip, Upload, X } from "lucide-react";
 import { formatSize, passwordStrength } from "../../utils/format";
+import { tr } from "../../i18n";
 
 /**
  * Champ de formulaire : libelle visible, aide, erreur et compteur facultatifs.
@@ -27,7 +28,7 @@ export function Field({ id, label, hint, error, optional, counter, children, as 
   const text = (
     <>
       <span>
-        {label} {optional && <span className="opt">(facultatif)</span>}
+        {label} {optional && <span className="opt">{tr("(facultatif)")}</span>}
       </span>
       {counter}
     </>
@@ -71,7 +72,7 @@ export function Counter({ value = "", max }) {
 export function PasswordInput({ showStrength = false, ...props }) {
   const [visible, setVisible] = useState(false);
   const level = passwordStrength(props.value);
-  const labels = ["", "Trop court", "Correct", "Bon", "Excellent"];
+  const labels = ["", tr("Trop court"), tr("Correct"), tr("Bon"), "Excellent"];
   return (
     <>
       <div className="input-group">
@@ -80,7 +81,7 @@ export function PasswordInput({ showStrength = false, ...props }) {
           type="button"
           className="toggle"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+          aria-label={visible ? tr("Masquer le mot de passe") : tr("Afficher le mot de passe")}
           aria-pressed={visible}
         >
           {visible ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -95,7 +96,7 @@ export function PasswordInput({ showStrength = false, ...props }) {
             <span />
           </div>
           <span className="hint" aria-live="polite">
-            Robustesse : {labels[level]}
+            {tr("Robustesse :")} {labels[level]}
           </span>
         </>
       ) : null}
@@ -103,8 +104,11 @@ export function PasswordInput({ showStrength = false, ...props }) {
   );
 }
 
-const ACCEPT_LABEL = { ".png,.jpg,.jpeg,.pdf": "PNG, JPG ou PDF", ".pdf": "PDF" };
-const MAX = 10 * 1024 * 1024;
+const ACCEPT_LABEL = {
+  ".png,.jpg,.jpeg,.pdf": tr("PNG, JPG ou PDF"),
+  ".pdf": "PDF",
+  ".zip,.apk,.gz,.elf,.bin,.img,.hex": "ZIP, APK, GZ, ELF, BIN, IMG, HEX",
+};
 
 /** Depot de fichier : glisser-deposer, clavier, verification type/taille avant envoi. */
 export function FileDrop({
@@ -112,6 +116,7 @@ export function FileDrop({
   file,
   onChange,
   accept = ".png,.jpg,.jpeg,.pdf",
+  maxMb = 10,
   invalid,
   existing,
   prompt,
@@ -126,8 +131,9 @@ export function FileDrop({
     if (!f) return;
     const ext = "." + f.name.split(".").pop().toLowerCase();
     if (!accept.split(",").includes(ext))
-      return setLocalError(`Format non accepté (${ACCEPT_LABEL[accept] || accept}).`);
-    if (f.size > MAX) return setLocalError("Fichier trop volumineux (10 Mo maximum).");
+      return setLocalError(tr("Format non accepté ({0}).", ACCEPT_LABEL[accept] || accept));
+    if (f.size > maxMb * 1024 * 1024)
+      return setLocalError(tr("Fichier trop volumineux ({0} Mo maximum).", maxMb));
     setLocalError("");
     onChange(f);
   }
@@ -143,7 +149,7 @@ export function FileDrop({
         </span>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange(null)}>
           <X size={14} aria-hidden="true" />
-          Retirer
+          {tr("Retirer")}
         </button>
       </div>
     );
@@ -184,13 +190,14 @@ export function FileDrop({
           <Upload size={22} aria-hidden="true" />
         )}
         <span id={`${id}-prompt`}>
-          <strong>{prompt || "Déposer un fichier"}</strong> ou cliquer pour parcourir
+          <strong>{prompt || tr("Déposer un fichier")}</strong> {tr("ou cliquer pour parcourir")}
           {/* Nom accessible = texte visible, complete par le libelle du champ (WCAG 2.5.3). */}
           {fieldLabel && <span className="sr-only"> ({fieldLabel})</span>}
         </span>
         <span className="micro" id={`${id}-formats`}>
-          {ACCEPT_LABEL[accept] || accept}, 10 Mo max.
-          {existing ? ` Fichier actuel : ${existing}.` : ""}
+          {ACCEPT_LABEL[accept] || accept}
+          {tr(", {0} Mo max.", maxMb)}
+          {existing ? tr(" Fichier actuel : {0}.", existing) : ""}
         </span>
       </div>
       {localError && (

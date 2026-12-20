@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { timeAgo } from "../../utils/format";
 import { SeverityChip, StatusChip } from "../ui/Chips";
 import TableScroll from "../ui/TableScroll";
+import { tr } from "../../i18n";
 
 /**
  * Tableau de rapports (etudiant et organisation).
@@ -17,27 +18,27 @@ import TableScroll from "../ui/TableScroll";
 export default function ReportsTable({ reports, mode = "student", basePath, compact = false }) {
   const navigate = useNavigate();
   return (
-    <TableScroll label={mode === "org" ? "Rapports reçus" : "Mes rapports"}>
+    <TableScroll label={mode === "org" ? tr("Rapports reçus") : tr("Mes rapports")}>
       <table>
         <thead>
           <tr>
             {!compact && (
               <th scope="col" className="hide-s">
-                N°
+                {tr("N°")}
               </th>
             )}
-            <th scope="col">Rapport</th>
+            <th scope="col">{tr("Rapport")}</th>
             <th scope="col" className="hide-s">
-              {mode === "org" ? "Gravité estimée" : "Gravité"}
+              {mode === "org" ? tr("Gravité estimée") : tr("Gravité")}
             </th>
-            <th scope="col">Statut</th>
+            <th scope="col">{tr("Statut")}</th>
             {mode === "student" ? (
               <th scope="col" className="num hide-s">
                 Points
               </th>
             ) : (
               <th scope="col" className="hide-s">
-                Reçu
+                {tr("Reçu")}
               </th>
             )}
           </tr>
@@ -55,7 +56,7 @@ export default function ReportsTable({ reports, mode = "student", basePath, comp
               <td>
                 <Link to={`${basePath}/${r.id}`}>{r.title}</Link>
                 <div className="muted hide-s">
-                  {mode === "org" ? `par ${r.author} · ${r.program.name}` : r.program.name}
+                  {mode === "org" ? tr("par {0} · {1}", r.author, r.program.name) : r.program.name}
                 </div>
               </td>
               <td className="hide-s">
@@ -63,7 +64,7 @@ export default function ReportsTable({ reports, mode = "student", basePath, comp
               </td>
               <td>
                 <StatusChip value={r.status} />
-                {r.has_dispute && <span className="tag ml-2">Contesté</span>}
+                {r.has_dispute && <span className="tag ml-2">{tr("Contesté")}</span>}
               </td>
               {mode === "student" ? (
                 <td className="num hide-s">
