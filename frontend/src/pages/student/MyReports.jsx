@@ -12,21 +12,22 @@ import { useUrlFilters } from "../../hooks/useUrlFilters";
 import { studentApi } from "../../services/endpoints";
 import { plural } from "../../utils/format";
 import { asPage } from "../../utils/pagination";
+import { tr } from "../../i18n";
 
 const FILTERS = [
-  ["", "Tous"],
-  ["new", "Nouveaux"],
-  ["review", "En analyse"],
-  ["valid", "Validés"],
-  ["fixed", "Corrigés"],
-  ["refused", "Refusés"],
-  ["duplicate", "Doublons"],
+  ["", tr("Tous")],
+  ["new", tr("Nouveaux")],
+  ["review", tr("En analyse")],
+  ["valid", tr("Validés")],
+  ["fixed", tr("Corrigés")],
+  ["refused", tr("Refusés")],
+  ["duplicate", tr("Doublons")],
 ];
 const DEFAULTS = { statut: "" };
 const PAGE_SIZE = 10;
 
 export default function MyReports() {
-  useDocumentTitle("Mes rapports");
+  useDocumentTitle(tr("Mes rapports"));
   const [{ statut, page }, update] = useUrlFilters(DEFAULTS);
   const { data, loading, error, reload } = useAsync(
     () => studentApi.reports({ status: statut, page, page_size: PAGE_SIZE }),
@@ -38,16 +39,16 @@ export default function MyReports() {
   return (
     <>
       <PageHeader
-        title="Mes rapports"
+        title={tr("Mes rapports")}
         sub={data && plural(list.count, "rapport")}
         actions={
           <Link className="btn btn-primary" to="/programmes">
-            Nouveau rapport
+            {tr("Nouveau rapport")}
           </Link>
         }
       />
       <SegmentedFilter
-        label="Filtrer par statut"
+        label={tr("Filtrer par statut")}
         options={FILTERS}
         value={statut}
         onChange={(v) => update({ statut: v })}
@@ -64,15 +65,17 @@ export default function MyReports() {
             ) : (
               <EmptyState
                 icon={FileSearch}
-                title={statut ? "Aucun rapport avec ce statut" : "Aucun rapport pour l’instant"}
+                title={
+                  statut ? tr("Aucun rapport avec ce statut") : tr("Aucun rapport pour l’instant")
+                }
                 action={
                   statut ? (
                     <Button variant="secondary" onClick={() => update({ statut: "" })}>
-                      Voir tous les rapports
+                      {tr("Voir tous les rapports")}
                     </Button>
                   ) : (
                     <Link className="btn btn-primary" to="/programmes">
-                      Trouver un programme
+                      {tr("Trouver un programme")}
                     </Link>
                   )
                 }
@@ -83,7 +86,7 @@ export default function MyReports() {
             page={list.page}
             pages={list.pages}
             onChange={(p) => update({ page: p })}
-            label="Pages de rapports"
+            label={tr("Pages de rapports")}
           />
         </>
       )}

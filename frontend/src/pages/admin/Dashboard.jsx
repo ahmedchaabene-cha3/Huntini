@@ -8,6 +8,7 @@ import StatCard from "../../components/ui/StatCard";
 import { useAsync } from "../../hooks/useAsync";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { adminApi } from "../../services/endpoints";
+import { tr } from "../../i18n";
 
 export default function AdminDashboard() {
   useDocumentTitle("Administration");
@@ -30,54 +31,54 @@ export default function AdminDashboard() {
           <div className="grid g4">
             <StatCard
               value={s.pending_programs}
-              label="programmes à valider"
+              label={tr("programmes à valider")}
               icon={ClipboardCheck}
               accent={s.pending_programs > 0}
               to="/administration/programmes"
             />
             <StatCard
               value={s.open_disputes}
-              label={s.open_disputes > 1 ? "litiges ouverts" : "litige ouvert"}
+              label={s.open_disputes > 1 ? tr("litiges ouverts") : tr("litige ouvert")}
               icon={Gavel}
               to="/administration/litiges"
             />
             <StatCard
               value={s.published_programs}
-              label="programmes publiés"
+              label={tr("programmes publiés")}
               icon={Target}
               to="/administration/programmes?etat=published"
             />
             <StatCard
               value={s.users}
-              label="comptes actifs"
+              label={tr("comptes actifs")}
               icon={Users}
               to="/administration/utilisateurs"
             />
           </div>
           <div className="card flush">
             <div className="card-head">
-              <h2>Programmes à valider</h2>
+              <h2>{tr("Programmes à valider")}</h2>
               <Link className="small" to="/administration/programmes">
-                Tout voir
+                {tr("Tout voir")}
               </Link>
             </div>
             {data.pending.length ? (
               <ProgramsReviewTable programs={data.pending} />
             ) : (
-              <EmptyState icon={ClipboardCheck} titleAs="h3" title="Rien à valider" />
+              <EmptyState icon={ClipboardCheck} titleAs="h3" title={tr("Rien à valider")} />
             )}
           </div>
           <div className="card flush">
             <div className="card-head">
-              <h2>Litiges</h2>
+              <h2>{tr("Litiges")}</h2>
               <Link className="small" to="/administration/litiges">
-                Tout voir
+                {tr("Tout voir")}
               </Link>
             </div>
             {data.disputes.length ? (
               <DisputesTable disputes={data.disputes} />
             ) : (
-              <EmptyState icon={Gavel} titleAs="h3" title="Aucun litige ouvert" />
+              <EmptyState icon={Gavel} titleAs="h3" title={tr("Aucun litige ouvert")} />
             )}
           </div>
         </>

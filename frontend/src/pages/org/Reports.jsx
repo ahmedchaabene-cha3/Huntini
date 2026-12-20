@@ -11,20 +11,21 @@ import { useUrlFilters } from "../../hooks/useUrlFilters";
 import { orgApi } from "../../services/endpoints";
 import { plural } from "../../utils/format";
 import { asPage } from "../../utils/pagination";
+import { tr } from "../../i18n";
 
 const FILTERS = [
-  ["", "Tous"],
-  ["open", "À traiter"],
-  ["valid", "À corriger"],
-  ["fixed", "Corrigés"],
-  ["refused", "Refusés"],
-  ["duplicate", "Doublons"],
+  ["", tr("Tous")],
+  ["open", tr("À traiter")],
+  ["valid", tr("À corriger")],
+  ["fixed", tr("Corrigés")],
+  ["refused", tr("Refusés")],
+  ["duplicate", tr("Doublons")],
 ];
 const DEFAULTS = { statut: "" };
 const PAGE_SIZE = 10;
 
 export default function OrgReports() {
-  useDocumentTitle("Rapports reçus");
+  useDocumentTitle(tr("Rapports reçus"));
   const [{ statut, page }, update] = useUrlFilters(DEFAULTS);
   const { data, loading, error, reload } = useAsync(
     () => orgApi.reports({ status: statut, page, page_size: PAGE_SIZE }),
@@ -35,9 +36,9 @@ export default function OrgReports() {
 
   return (
     <>
-      <PageHeader title="Rapports reçus" sub={data && plural(list.count, "rapport")} />
+      <PageHeader title={tr("Rapports reçus")} sub={data && plural(list.count, "rapport")} />
       <SegmentedFilter
-        label="Filtrer par statut"
+        label={tr("Filtrer par statut")}
         options={FILTERS}
         value={statut}
         onChange={(v) => update({ statut: v })}
@@ -54,18 +55,18 @@ export default function OrgReports() {
             ) : (
               <EmptyState
                 icon={Inbox}
-                title="Aucun rapport ici"
+                title={tr("Aucun rapport ici")}
                 action={
                   statut && (
                     <Button variant="secondary" onClick={() => update({ statut: "" })}>
-                      Voir tous les rapports
+                      {tr("Voir tous les rapports")}
                     </Button>
                   )
                 }
               >
                 {statut
-                  ? "Aucun rapport avec ce statut."
-                  : "Les rapports des étudiants apparaîtront ici."}
+                  ? tr("Aucun rapport avec ce statut.")
+                  : tr("Les rapports des étudiants apparaîtront ici.")}
               </EmptyState>
             )}
           </div>
@@ -73,7 +74,7 @@ export default function OrgReports() {
             page={list.page}
             pages={list.pages}
             onChange={(p) => update({ page: p })}
-            label="Pages de rapports"
+            label={tr("Pages de rapports")}
           />
         </>
       )}

@@ -7,12 +7,15 @@ import { useToast } from "../../context/ToastContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useForm } from "../../hooks/useForm";
 import { authApi } from "../../services/endpoints";
+import { tr } from "../../i18n";
 
 function RequestForm() {
   const [sent, setSent] = useState(false);
   const f = useForm({ email: "" });
   const onSubmit = f.submit(
-    (v) => ({ email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email) && "Adresse email invalide." }),
+    (v) => ({
+      email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email) && tr("Adresse email invalide."),
+    }),
     async (v) => {
       await authApi.requestReset(v.email);
       setSent(true);
@@ -24,33 +27,36 @@ function RequestForm() {
         <div className="tone-teal">
           <MailCheck size={40} aria-hidden="true" />
         </div>
-        <h1>Consultez vos emails</h1>
+        <h1>{tr("Consultez vos emails")}</h1>
         <p className="muted small">
-          Si un compte existe pour <strong>{f.values.email}</strong>, un lien de réinitialisation
-          vient d’être envoyé. En développement, il s’affiche dans la console de Django.
+          {tr("Si un compte existe pour")} <strong>{f.values.email}</strong>
+          {tr(
+            ", un lien de réinitialisation vient d’être envoyé. En développement, il s’affiche dans la console de Django.",
+          )}
         </p>
         <Link className="btn btn-secondary btn-block" to="/connexion">
-          Retour à la connexion
+          {tr("Retour à la connexion")}
         </Link>
       </div>
     );
   }
   return (
     <form className="card stack" onSubmit={onSubmit} noValidate>
-      <h1>Mot de passe oublié</h1>
+      <h1>{tr("Mot de passe oublié")}</h1>
       <p className="muted small">
-        Indiquez l’adresse de votre compte : nous vous enverrons un lien pour choisir un nouveau mot
-        de passe.
+        {tr(
+          "Indiquez l’adresse de votre compte : nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+        )}
       </p>
       <ErrorSummary message={f.formError} />
       <Field id="f-email" label="Email" error={f.errors.email}>
         <input className="input" type="email" autoComplete="email" {...f.bind("email")} />
       </Field>
       <Button type="submit" block loading={f.submitting}>
-        Envoyer le lien
+        {tr("Envoyer le lien")}
       </Button>
       <Link className="small center" to="/connexion">
-        Retour à la connexion
+        {tr("Retour à la connexion")}
       </Link>
     </form>
   );
@@ -62,8 +68,8 @@ function ResetForm({ uid, token }) {
   const f = useForm({ new_password: "", confirm: "" });
   const onSubmit = f.submit(
     (v) => ({
-      new_password: v.new_password.length < 12 && "12 caractères minimum.",
-      confirm: v.confirm !== v.new_password && "Les deux mots de passe diffèrent.",
+      new_password: v.new_password.length < 12 && tr("12 caractères minimum."),
+      confirm: v.confirm !== v.new_password && tr("Les deux mots de passe diffèrent."),
     }),
     async (v) => {
       const r = await authApi.confirmReset({ uid, token, new_password: v.new_password });
@@ -73,13 +79,13 @@ function ResetForm({ uid, token }) {
   );
   return (
     <form className="card stack" onSubmit={onSubmit} noValidate>
-      <h1>Nouveau mot de passe</h1>
+      <h1>{tr("Nouveau mot de passe")}</h1>
       <ErrorSummary message={f.formError} />
       <Field
         id="f-new_password"
-        label="Nouveau mot de passe"
+        label={tr("Nouveau mot de passe")}
         error={f.errors.new_password}
-        hint="12 caractères minimum."
+        hint={tr("12 caractères minimum.")}
       >
         <PasswordInput autoComplete="new-password" showStrength {...f.bind("new_password")} />
       </Field>
@@ -87,14 +93,14 @@ function ResetForm({ uid, token }) {
         <PasswordInput autoComplete="new-password" {...f.bind("confirm")} />
       </Field>
       <Button type="submit" block loading={f.submitting}>
-        Enregistrer
+        {tr("Enregistrer")}
       </Button>
     </form>
   );
 }
 
 export default function ForgotPassword() {
-  useDocumentTitle("Mot de passe oublié");
+  useDocumentTitle(tr("Mot de passe oublié"));
   const [params] = useSearchParams();
   const uid = params.get("uid");
   const token = params.get("token");

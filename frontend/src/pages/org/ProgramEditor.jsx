@@ -1,6 +1,9 @@
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { useState } from "react";
 import { AlertTriangle, BarChart3, Eye } from "lucide-react";
+import AirlockFields from "../../components/airlock/AirlockFields";
+import AirlockLog from "../../components/airlock/AirlockLog";
+import RewardFields from "../../components/rewards/RewardFields";
 import { Checklist, PointsCompact } from "../../components/ui/Bounty";
 import Button from "../../components/ui/Button";
 import { ProgramStatusChip } from "../../components/ui/Chips";
@@ -13,13 +16,16 @@ import { useAsync } from "../../hooks/useAsync";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useForm } from "../../hooks/useForm";
 import { orgApi } from "../../services/endpoints";
-import { KINDS } from "../../utils/constants";
+import { hasAirlock, isNamedKind, KINDS } from "../../utils/constants";
+import { rewardErrors } from "../../utils/rewards";
+import { tr } from "../../i18n";
 
+const TARGET_RE = /^[\p{L}\p{N}_][\p{L}\p{N}_ .,:()+/'’-]{2,79}$/u;
 const HOST_RE = /^(\*\.)?([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const lines = (t) =>
   t
     .split("\n")
-    .map((l) => l.trim().toLowerCase())
+    .map((l) => l.trim().toLowerCase().replace(/\s+/g, " "))
     .filter(Boolean);
 
 const EMPTY = {
@@ -28,9 +34,20 @@ const EMPTY = {
   description: "",
   scope_in: "",
   scope_out: "",
-  forbidden: "Déni de service et tests de charge\nIngénierie sociale\nScans automatisés massifs",
-  rules:
+  forbidden: tr(
+    "Déni de service et tests de charge\nIngénierie sociale\nScans automatisés massifs",
+  ),
+  rules: tr(
     "Utiliser uniquement des comptes de test.\nNe pas accéder aux données de tiers.\nNe pas divulguer la faille avant sa correction.",
+  ),
+  access_notes: "",
+  remove_asset: false,
+  reward_type: "none",
+  reward_details: "",
+  reward_critical: 0,
+  reward_high: 0,
+  reward_medium: 0,
+  reward_low: 0,
 };
 
 /** Valeurs du formulaire a partir d'un programme renvoye par l'API. */
@@ -43,6 +60,11 @@ function toForm(p) {
     scope_out: p.scope_out.join("\n"),
     forbidden: p.forbidden.join("\n"),
     rules: p.rules.join("\n"),
+    access_notes: p.access_notes,
+    remove_asset: false,
+    reward_type: p.reward.type,
+    reward_details: p.reward.details,
+    ...Object.fromEntries(Object.entries(p.reward.amounts).map(([k, n]) => [`reward_${k}`, n])),
   };
 }
 
@@ -53,37 +75,59 @@ function EditorForm({ program }) {
   const toast = useToast();
   const f = useForm(editing ? toForm(program) : EMPTY);
   const [file, setFile] = useState(null);
+  const [asset, setAsset] = useState(null);
   const [mode, setMode] = useState(null); // "draft" | "submit"
 
   const canSubmit = !program || ["draft", "changes_requested"].includes(program.status);
-  const badLine = (field) => lines(f.values[field]).find((l) => !HOST_RE.test(l));
+  const named = isNamedKind(f.values.kind);
+  const airlock = hasAirlock(f.values.kind);
+  const badLine = (field) =>
+    lines(f.values[field]).find((l) => !(named ? TARGET_RE : HOST_RE).test(l));
+  const badTarget = (field) =>
+    badLine(field) &&
+    (named
+      ? tr("Nom de cible invalide : {0}. De 3 à 80 caractères.", badLine(field))
+      : tr("Domaine invalide : {0}.", badLine(field)));
 
   function save(submit) {
     setMode(submit ? "submit" : "draft");
     return f.submit(
       (v) => ({
-        name: v.name.trim().length < 3 && "Donnez un nom au programme.",
+        name: v.name.trim().length < 3 && tr("Donnez un nom au programme."),
         description:
-          v.description.trim().length < 20 && "Décrivez l’application (20 caractères minimum).",
+          v.description.trim().length < 20 && tr("Décrivez l’application (20 caractères minimum)."),
         scope_in: !lines(v.scope_in).length
-          ? "Indiquez au moins un domaine testable."
-          : badLine("scope_in") && `Domaine invalide : ${badLine("scope_in")}.`,
-        scope_out: badLine("scope_out") && `Domaine invalide : ${badLine("scope_out")}.`,
+          ? tr("Indiquez au moins une cible testable.")
+          : badTarget("scope_in"),
+        scope_out: badTarget("scope_out"),
+        asset:
+          submit &&
+          named &&
+          !asset &&
+          !(program?.asset_name && !v.remove_asset) &&
+          !v.access_notes.trim() &&
+          tr("Déposez un fichier ou décrivez un accès de test."),
         authorization:
           submit &&
           !file &&
           !program?.has_authorization &&
-          "L’autorisation signée est exigée avant l’envoi pour validation.",
+          tr("L’autorisation signée est exigée avant l’envoi pour validation."),
+        ...rewardErrors(v),
       }),
       async (v) => {
         const data = new FormData();
-        Object.entries(v).forEach(([k, val]) => data.append(k, val));
+        Object.entries(v).forEach(([k, val]) =>
+          data.append(k, k.startsWith("reward_") && val === "" && k !== "reward_details" ? 0 : val),
+        );
         if (file) data.append("authorization", file);
+        if (asset && airlock) data.append("asset", asset);
         if (submit) data.append("submit", "true");
         if (editing) await orgApi.updateProgram(program.id, data);
         else await orgApi.createProgram(data);
         toast.success(
-          submit && canSubmit ? "Programme envoyé pour validation." : "Programme enregistré.",
+          submit && canSubmit
+            ? tr("Programme envoyé pour validation.")
+            : tr("Programme enregistré."),
         );
         navigate("/organisation/programmes");
       },
@@ -101,18 +145,18 @@ function EditorForm({ program }) {
         }}
         noValidate
       >
-        <h2 className="sr-only">Description du programme</h2>
+        <h2 className="sr-only">{tr("Description du programme")}</h2>
         <ErrorSummary message={f.formError} />
         <div className="grid g2">
-          <Field id="f-name" label="Nom du programme" error={f.errors.name}>
+          <Field id="f-name" label={tr("Nom du programme")} error={f.errors.name}>
             <input
               className="input"
               maxLength={120}
-              placeholder="Ex. : Portail du club"
+              placeholder={tr("Ex. : Portail du club")}
               {...f.bind("name")}
             />
           </Field>
-          <Field id="f-kind" label="Type de cible">
+          <Field id="f-kind" label={tr("Type de cible")}>
             <select className="input" {...f.bind("kind")}>
               {KINDS.map((k) => (
                 <option key={k.value} value={k.value}>
@@ -131,46 +175,65 @@ function EditorForm({ program }) {
           <textarea
             className="input"
             maxLength={2000}
-            placeholder="Ce que fait l’application, à qui elle sert"
+            placeholder={tr("Ce que fait l’application, à qui elle sert")}
             {...f.bind("description")}
           />
         </Field>
         <Field
           id="f-scope_in"
-          label="Périmètre autorisé"
+          label={tr("Périmètre autorisé")}
           error={f.errors.scope_in}
-          hint={`Un domaine par ligne (${nIn} saisi${nIn > 1 ? "s" : ""}). *.domaine.example couvre les sous-domaines. Sert à la vérification automatique des rapports.`}
+          hint={
+            named
+              ? tr("Une cible par ligne : nom et version. L’étudiant la choisit dans cette liste.")
+              : tr(
+                  "Un domaine par ligne ({0} saisi{1}). *.domaine.example couvre les sous-domaines. Sert à la vérification automatique des rapports.",
+                  nIn,
+                  nIn > 1 ? "s" : "",
+                )
+          }
         >
           <textarea
             className="input code"
             spellCheck={false}
-            placeholder={"app.exemple.example\napi.exemple.example"}
+            placeholder={
+              named
+                ? tr("firmware serrure 2.1\nagent de réservation")
+                : "app.exemple.example\napi.exemple.example"
+            }
             {...f.bind("scope_in")}
           />
         </Field>
-        <Field id="f-scope_out" label="Exclusions" optional error={f.errors.scope_out}>
+        <Field id="f-scope_out" label={tr("Exclusions")} optional error={f.errors.scope_out}>
           <textarea
             className="input code textarea-s"
             spellCheck={false}
-            placeholder="admin.exemple.example"
+            placeholder={named ? tr("serveur de production") : "admin.exemple.example"}
             {...f.bind("scope_out")}
           />
         </Field>
-        <Field id="f-forbidden" label="Méthodes interdites" optional hint="Une règle par ligne.">
+        <Field
+          id="f-forbidden"
+          label={tr("Méthodes interdites")}
+          optional
+          hint={tr("Une règle par ligne.")}
+        >
           <textarea className="input" {...f.bind("forbidden")} />
         </Field>
-        <Field id="f-rules" label="Règles d’engagement" hint="Une règle par ligne.">
+        <Field id="f-rules" label={tr("Règles d’engagement")} hint={tr("Une règle par ligne.")}>
           <textarea className="input" {...f.bind("rules")} />
         </Field>
+        {airlock && <AirlockFields f={f} program={program} file={asset} onFile={setAsset} />}
+        <RewardFields f={f} />
         <Field
           id="f-authorization"
           as="div"
-          label="Autorisation signée"
+          label={tr("Autorisation signée")}
           error={f.errors.authorization}
           hint={
             program?.has_authorization
-              ? "Un document est déjà enregistré ; déposez-en un autre pour le remplacer."
-              : "Exigé par l’équipe Huntini avant toute publication."
+              ? tr("Un document est déjà enregistré ; déposez-en un autre pour le remplacer.")
+              : tr("Exigé par l’équipe Huntini avant toute publication.")
           }
         >
           <FileDrop
@@ -179,7 +242,7 @@ function EditorForm({ program }) {
             file={file}
             onChange={setFile}
             invalid={!!f.errors.authorization}
-            prompt="Document autorisant les tests"
+            prompt={tr("Document autorisant les tests")}
           />
         </Field>
         <div className="row">
@@ -190,7 +253,7 @@ function EditorForm({ program }) {
                 loading={f.submitting && mode === "submit"}
                 disabled={f.submitting}
               >
-                Envoyer pour validation
+                {tr("Envoyer pour validation")}
               </Button>
               <Button
                 variant="ghost"
@@ -198,27 +261,28 @@ function EditorForm({ program }) {
                 disabled={f.submitting}
                 onClick={() => save(false)}
               >
-                Enregistrer le brouillon
+                {tr("Enregistrer le brouillon")}
               </Button>
             </>
           ) : (
             <Button type="submit" loading={f.submitting}>
-              Enregistrer les modifications
+              {tr("Enregistrer les modifications")}
             </Button>
           )}
         </div>
       </form>
-      <aside className="card stack sticky-side" aria-label="Avant publication">
-        <h2 className="h3">Avant publication</h2>
+      <aside className="card stack sticky-side" aria-label={tr("Avant publication")}>
+        <h2 className="h3">{tr("Avant publication")}</h2>
         <Checklist
           items={[
-            "L’équipe Huntini vérifie le périmètre et l’autorisation.",
-            "Le programme est visible après validation.",
-            "Vous pouvez modifier le périmètre à tout moment.",
+            tr("L’équipe Huntini vérifie le périmètre et l’autorisation."),
+            tr("Le programme est visible après validation."),
+            tr("Vous pouvez modifier le périmètre à tout moment."),
           ]}
         />
-        <h2 className="h3">Barème appliqué</h2>
+        <h2 className="h3">{tr("Barème appliqué")}</h2>
         <PointsCompact />
+        {(program?.asset_name || program?.access_notes) && <AirlockLog programId={program.id} />}
       </aside>
     </div>
   );
@@ -227,7 +291,7 @@ function EditorForm({ program }) {
 export default function ProgramEditor() {
   const { id } = useParams();
   const editing = Boolean(id);
-  useDocumentTitle(editing ? "Modifier le programme" : "Nouveau programme");
+  useDocumentTitle(editing ? tr("Modifier le programme") : tr("Nouveau programme"));
   const {
     data: program,
     loading,
@@ -242,10 +306,10 @@ export default function ProgramEditor() {
   return (
     <>
       <PageHeader
-        title={editing ? program.name : "Nouveau programme"}
+        title={editing ? program.name : tr("Nouveau programme")}
         crumbs={[
-          { to: "/organisation/programmes", label: "Mes programmes" },
-          { label: editing ? program.name : "Nouveau" },
+          { to: "/organisation/programmes", label: tr("Mes programmes") },
+          { label: editing ? program.name : tr("Nouveau") },
         ]}
         actions={
           editing && (
@@ -258,11 +322,11 @@ export default function ProgramEditor() {
                     to={`/organisation/programmes/${program.id}/stats`}
                   >
                     <BarChart3 size={16} aria-hidden="true" />
-                    Statistiques
+                    {tr("Statistiques")}
                   </Link>
                   <Link className="btn btn-ghost" to={`/programmes/${program.slug}`}>
                     <Eye size={16} aria-hidden="true" />
-                    Voir la page publique
+                    {tr("Voir la page publique")}
                   </Link>
                 </>
               )}
@@ -273,12 +337,14 @@ export default function ProgramEditor() {
 
       {program?.status === "changes_requested" && program.review_note && (
         <Notice tone="warn" icon={AlertTriangle}>
-          <strong>Correction demandée par l’équipe Huntini :</strong> {program.review_note}
+          <strong>{tr("Correction demandée par l’équipe Huntini :")}</strong> {program.review_note}
         </Notice>
       )}
       {program?.status === "pending" && (
         <Notice tone="teal">
-          Ce programme est en cours de validation. Vous pouvez encore corriger le formulaire.
+          {tr(
+            "Ce programme est en cours de validation. Vous pouvez encore corriger le formulaire.",
+          )}
         </Notice>
       )}
 

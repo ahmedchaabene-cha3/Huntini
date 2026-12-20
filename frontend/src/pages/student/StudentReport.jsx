@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Gavel } from "lucide-react";
 import ReportView from "../../components/reports/ReportView";
+import HunterSays from "../../components/hunter/HunterSays";
+import RewardPanel from "../../components/rewards/RewardPanel";
 import Button from "../../components/ui/Button";
 import { SeverityChip, StatusChip } from "../../components/ui/Chips";
 import { ErrorState, SkeletonDetail } from "../../components/ui/Feedback";
@@ -11,6 +13,8 @@ import { useToast } from "../../context/ToastContext";
 import { useAsync } from "../../hooks/useAsync";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { reportApi } from "../../services/endpoints";
+import { offerFor } from "../../utils/rewards";
+import { tr } from "../../i18n";
 
 const DISPUTE_CHIP = { open: "st-review", overturned: "st-valid" };
 
@@ -33,16 +37,16 @@ function DisputePanel({ report, setReport }) {
       <div className="card stack">
         <div className="row row-s">
           <Gavel size={18} aria-hidden="true" />
-          <h2 className="h3">Contestation</h2>
+          <h2 className="h3">{tr("Contestation")}</h2>
         </div>
         <div className="row between small">
-          <span className="muted">État</span>
+          <span className="muted">{tr("État")}</span>
           <span className={`chip ${DISPUTE_CHIP[d.status] || "st-refused"}`}>{d.status_label}</span>
         </div>
         <p className="small muted">« {d.reason} »</p>
         {d.resolution_note && (
           <Notice tone="info">
-            <strong>Décision :</strong> {d.resolution_note}
+            <strong>{tr("Décision :")}</strong> {d.resolution_note}
           </Notice>
         )}
       </div>
@@ -53,14 +57,14 @@ function DisputePanel({ report, setReport }) {
   async function send(e) {
     e.preventDefault();
     if (reason.trim().length < 20) {
-      setError("Expliquez votre contestation (20 caractères minimum).");
+      setError(tr("Expliquez votre contestation (20 caractères minimum)."));
       reasonRef.current?.focus();
       return;
     }
     setBusy(true);
     try {
       setReport(await reportApi.dispute(report.id, reason.trim()));
-      toast.success("Contestation envoyée à l’équipe Huntini.");
+      toast.success(tr("Contestation envoyée à l’équipe Huntini."));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -70,19 +74,21 @@ function DisputePanel({ report, setReport }) {
 
   return (
     <div className="card stack">
-      <h2 className="h3">Vous n’êtes pas d’accord ?</h2>
+      <h2 className="h3">{tr("Vous n’êtes pas d’accord ?")}</h2>
       <p className="small muted">
-        Une seule contestation par rapport. L’équipe Huntini arbitre et sa décision est définitive.
+        {tr(
+          "Une seule contestation par rapport. L’équipe Huntini arbitre et sa décision est définitive.",
+        )}
       </p>
       {!open ? (
         <Button variant="secondary" icon={Gavel} onClick={() => setOpen(true)}>
-          Contester la décision
+          {tr("Contester la décision")}
         </Button>
       ) : (
         <form className="stack" onSubmit={send}>
           <label className="field" htmlFor="dispute-reason">
             <span className="lab">
-              <span>Motif</span>
+              <span>{tr("Motif")}</span>
               <Counter value={reason} max={2000} />
             </span>
             <textarea
@@ -106,10 +112,10 @@ function DisputePanel({ report, setReport }) {
           </label>
           <div className="row">
             <Button type="submit" loading={busy}>
-              Envoyer
+              {tr("Envoyer")}
             </Button>
             <Button variant="ghost" onClick={() => setOpen(false)} disabled={busy}>
-              Annuler
+              {tr("Annuler")}
             </Button>
           </div>
         </form>
@@ -129,49 +135,63 @@ export default function StudentReport() {
   } = useAsync(() => reportApi.get(id), [id], {
     revalidateOnFocus: true,
   });
-  useDocumentTitle(report ? report.ref : "Rapport");
+  useDocumentTitle(report ? report.ref : tr("Rapport"));
 
   if (loading) return <SkeletonDetail />;
   if (error) return <ErrorState error={error} onRetry={reload} titleAs="h1" />;
 
+  const offer = offerFor(report.reward_offer, report.severity_estimated);
   const rewarded = ["valid", "fixed"].includes(report.status);
   return (
     <ReportView
       report={report}
       setReport={setData}
-      crumbs={[{ to: "/etudiant/rapports", label: "Mes rapports" }]}
-      followNote="Points attribués à la validation"
+      crumbs={[{ to: "/etudiant/rapports", label: tr("Mes rapports") }]}
+      followNote={tr("Points attribués à la validation")}
       side={
         <>
+          {rewarded && (
+            <HunterSays mood="party">
+              {tr("Signal confirmé, bien joué ! +")}
+              {report.points} {tr("points pour vous.")}
+            </HunterSays>
+          )}
           <div className="card stack">
-            <h2 className="h3">Résumé</h2>
+            <h2 className="h3">{tr("Résumé")}</h2>
             <div className="kv">
               <div>
-                <span>Programme</span>
+                <span>{tr("Programme")}</span>
                 <Link to={`/programmes/${report.program.slug}`}>{report.program.name}</Link>
               </div>
               <div>
-                <span>Gravité estimée</span>
+                <span>{tr("Gravité estimée")}</span>
                 <SeverityChip value={report.severity_estimated} />
               </div>
               {report.severity_final && (
                 <div>
-                  <span>Gravité retenue</span>
+                  <span>{tr("Gravité retenue")}</span>
                   <SeverityChip value={report.severity_final} />
                 </div>
               )}
               <div>
-                <span>Statut</span>
+                <span>{tr("Statut")}</span>
                 <StatusChip value={report.status} />
               </div>
               <div>
-                <span>{rewarded ? "Points obtenus" : "Points possibles"}</span>
+                <span>{rewarded ? tr("Points obtenus") : tr("Points possibles")}</span>
                 <span className={`mono${rewarded ? " pts-pos" : ""}`}>
                   {rewarded ? `+${report.points}` : `${report.potential_points}`} pts
                 </span>
               </div>
+              {offer && ["new", "review"].includes(report.status) && (
+                <div>
+                  <span>{tr("Récompense possible")}</span>
+                  <span>{offer}</span>
+                </div>
+              )}
             </div>
           </div>
+          <RewardPanel report={report} setReport={setData} />
           <DisputePanel report={report} setReport={setData} />
         </>
       }

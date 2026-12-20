@@ -17,17 +17,18 @@ import { adminApi } from "../../services/endpoints";
 import { ROLE_LABEL } from "../../utils/constants";
 import { formatDate, plural } from "../../utils/format";
 import { asPage } from "../../utils/pagination";
+import { tr } from "../../i18n";
 
 const ROLES = [
-  ["", "Tous"],
-  ["student", "Étudiants"],
-  ["organization", "Organisations"],
-  ["admin", "Administrateurs"],
+  ["", tr("Tous")],
+  ["student", tr("Étudiants")],
+  ["organization", tr("Organisations")],
+  ["admin", tr("Administrateurs")],
 ];
 const DEFAULTS = { q: "", role: "" };
 
 export default function Users() {
-  useDocumentTitle("Utilisateurs");
+  useDocumentTitle(tr("Utilisateurs"));
   const { user: me } = useAuth();
   const toast = useToast();
   const [{ q, role, page }, update] = useUrlFilters(DEFAULTS);
@@ -56,9 +57,13 @@ export default function Users() {
       toast.success(
         field === "is_active"
           ? updated.is_active
-            ? `${u.username} réactivé.`
-            : `${u.username} suspendu : il ne peut plus se connecter.`
-          : `Email de ${u.username} ${updated.email_verified ? "vérifié" : "non vérifié"}.`,
+            ? tr("{0} réactivé.", u.username)
+            : tr("{0} suspendu : il ne peut plus se connecter.", u.username)
+          : tr(
+              "Email de {0} {1}.",
+              u.username,
+              updated.email_verified ? tr("vérifié") : tr("non vérifié"),
+            ),
       );
     } catch (e) {
       toast.error(e.message);
@@ -70,16 +75,16 @@ export default function Users() {
 
   return (
     <>
-      <PageHeader title="Utilisateurs" sub={data && plural(list.count, "compte")} />
+      <PageHeader title={tr("Utilisateurs")} sub={data && plural(list.count, "compte")} />
       <div className="toolbar">
         <SearchField
-          label="Rechercher un utilisateur"
-          placeholder="Pseudo, email, nom"
+          label={tr("Rechercher un utilisateur")}
+          placeholder={tr("Pseudo, email, nom")}
           value={text}
           onChange={setText}
         />
         <SegmentedFilter
-          label="Filtrer par rôle"
+          label={tr("Filtrer par rôle")}
           options={ROLES}
           value={role}
           onChange={(v) => update({ role: v })}
@@ -93,19 +98,19 @@ export default function Users() {
         <>
           <div className={`card flush${loading ? " is-reloading" : ""}`} aria-busy={loading}>
             {list.results.length ? (
-              <TableScroll label="Utilisateurs">
+              <TableScroll label={tr("Utilisateurs")}>
                 <table>
                   <thead>
                     <tr>
-                      <th scope="col">Compte</th>
+                      <th scope="col">{tr("Compte")}</th>
                       <th scope="col" className="hide-s">
-                        Rôle
+                        {tr("Rôle")}
                       </th>
                       <th scope="col" className="hide-s">
-                        Inscrit le
+                        {tr("Inscrit le")}
                       </th>
                       <th scope="col">Email</th>
-                      <th scope="col">État</th>
+                      <th scope="col">{tr("État")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -126,14 +131,18 @@ export default function Users() {
                             className={`chip chip-btn ${u.email_verified ? "st-valid" : "st-new"}`}
                             disabled={u.id === me.id || busy === `${u.id}:email_verified`}
                             onClick={() => toggle(u, "email_verified")}
-                            aria-label={`Email de ${u.username} ${u.email_verified ? "vérifié" : "non vérifié"} : cliquer pour basculer`}
+                            aria-label={tr(
+                              "Email de {0} {1} : cliquer pour basculer",
+                              u.username,
+                              u.email_verified ? tr("vérifié") : tr("non vérifié"),
+                            )}
                           >
-                            {u.email_verified ? "Vérifié" : "Non vérifié"}
+                            {u.email_verified ? tr("Vérifié") : tr("Non vérifié")}
                           </button>
                         </td>
                         <td>
                           {u.id === me.id ? (
-                            <span className="muted small">Vous</span>
+                            <span className="muted small">{tr("Vous")}</span>
                           ) : (
                             <Button
                               size="sm"
@@ -142,9 +151,9 @@ export default function Users() {
                               onClick={() =>
                                 u.is_active ? setSuspending(u) : toggle(u, "is_active")
                               }
-                              aria-label={`${u.is_active ? "Suspendre" : "Réactiver"} ${u.username}`}
+                              aria-label={`${u.is_active ? tr("Suspendre") : tr("Réactiver")} ${u.username}`}
                             >
-                              {u.is_active ? "Suspendre" : "Réactiver"}
+                              {u.is_active ? tr("Suspendre") : tr("Réactiver")}
                             </Button>
                           )}
                         </td>
@@ -156,7 +165,7 @@ export default function Users() {
             ) : (
               <EmptyState
                 icon={UsersIcon}
-                title="Aucun utilisateur trouvé"
+                title={tr("Aucun utilisateur trouvé")}
                 action={
                   (q || role) && (
                     <Button
@@ -166,7 +175,7 @@ export default function Users() {
                         update({ q: "", role: "" });
                       }}
                     >
-                      Effacer les filtres
+                      {tr("Effacer les filtres")}
                     </Button>
                   )
                 }
@@ -177,22 +186,23 @@ export default function Users() {
             page={list.page}
             pages={list.pages}
             onChange={(p) => update({ page: p })}
-            label="Pages d’utilisateurs"
+            label={tr("Pages d’utilisateurs")}
           />
         </>
       )}
       <ConfirmDialog
         open={!!suspending}
-        title={`Suspendre ${suspending?.username} ?`}
-        confirmLabel="Suspendre"
+        title={tr("Suspendre {0} ?", suspending?.username)}
+        confirmLabel={tr("Suspendre")}
         tone="danger"
         busy={!!busy}
         onConfirm={() => toggle(suspending, "is_active")}
         onClose={() => setSuspending(null)}
       >
         <p>
-          Le compte ne pourra plus se connecter. Ses rapports et ses points sont conservés ; vous
-          pourrez le réactiver à tout moment.
+          {tr(
+            "Le compte ne pourra plus se connecter. Ses rapports et ses points sont conservés ; vous pourrez le réactiver à tout moment.",
+          )}
         </p>
       </ConfirmDialog>
     </>

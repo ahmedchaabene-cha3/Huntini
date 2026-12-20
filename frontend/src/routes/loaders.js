@@ -12,6 +12,7 @@ export const loaders = {
   Researcher: () => import("../pages/public/Researcher"),
   HowItWorks: () => import("../pages/public/HowItWorks"),
   Guides: () => import("../pages/public/Guides"),
+  Academy: () => import("../pages/public/Academy"),
   About: () => import("../pages/public/About"),
   Contact: () => import("../pages/public/Contact"),
   Legal: () => import("../pages/public/Legal"),
@@ -41,5 +42,6 @@ export const loaders = {
   ProgramReview: () => import("../pages/admin/ProgramReview"),
   Disputes: () => import("../pages/admin/Disputes"),
   Arbitration: () => import("../pages/admin/Arbitration"),
+  RewardReview: () => import("../pages/admin/RewardReview"),
   Users: () => import("../pages/admin/Users"),
 };

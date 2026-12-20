@@ -7,18 +7,19 @@ import TableScroll from "../../components/ui/TableScroll";
 import { useAsync } from "../../hooks/useAsync";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { orgApi } from "../../services/endpoints";
+import { tr } from "../../i18n";
 
 export default function OrgPrograms() {
-  useDocumentTitle("Mes programmes");
+  useDocumentTitle(tr("Mes programmes"));
   const { data, loading, error, reload } = useAsync(() => orgApi.programs(), []);
   const newLink = (
     <Link className="btn btn-primary" to="/organisation/programmes/nouveau">
-      Nouveau programme
+      {tr("Nouveau programme")}
     </Link>
   );
   return (
     <>
-      <PageHeader title="Mes programmes" actions={newLink} />
+      <PageHeader title={tr("Mes programmes")} actions={newLink} />
       {loading ? (
         <SkeletonTable />
       ) : error ? (
@@ -27,27 +28,28 @@ export default function OrgPrograms() {
         <div className="card">
           <EmptyState
             icon={Target}
-            title="Aucun programme"
+            title={tr("Aucun programme")}
             action={
               <Link className="btn btn-primary" to="/organisation/programmes/nouveau">
-                Créer un programme
+                {tr("Créer un programme")}
               </Link>
             }
           >
-            Décrivez votre application et son périmètre : l’équipe Huntini le valide avant
-            publication.
+            {tr(
+              "Décrivez votre application et son périmètre : l’équipe Huntini le valide avant publication.",
+            )}
           </EmptyState>
         </div>
       ) : (
         <div className="card flush">
-          <TableScroll label="Mes programmes">
+          <TableScroll label={tr("Mes programmes")}>
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Programme</th>
-                  <th scope="col">État</th>
+                  <th scope="col">{tr("Programme")}</th>
+                  <th scope="col">{tr("État")}</th>
                   <th scope="col" className="num">
-                    Rapports
+                    {tr("Rapports")}
                   </th>
                   <th scope="col">
                     <span className="sr-only">Actions</span>
@@ -70,18 +72,18 @@ export default function OrgPrograms() {
                         <Link
                           className="btn btn-ghost btn-sm"
                           to={`/organisation/programmes/${p.id}/stats`}
-                          aria-label={`Statistiques de ${p.name}`}
+                          aria-label={tr("Statistiques de {0}", p.name)}
                         >
                           <BarChart3 size={14} aria-hidden="true" />
-                          Statistiques
+                          {tr("Statistiques")}
                         </Link>
                       ) : (
                         <Link
                           className="btn btn-ghost btn-sm"
                           to={`/organisation/programmes/${p.id}`}
-                          aria-label={`Modifier ${p.name}`}
+                          aria-label={tr("Modifier {0}", p.name)}
                         >
-                          Modifier
+                          {tr("Modifier")}
                         </Link>
                       )}
                     </td>

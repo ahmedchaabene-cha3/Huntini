@@ -8,13 +8,16 @@ import { useAuth } from "../../context/AuthContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useForm } from "../../hooks/useForm";
 import { authApi, publicApi } from "../../services/endpoints";
+import { tr } from "../../i18n";
 
 const USERNAME_RE = /^[a-z0-9_]{3,30}$/;
 
 export default function Register() {
   useDocumentTitle(
-    "Créer un compte",
-    "Créez un compte Huntini : étudiant (adresse universitaire) ou organisation qui publie un programme.",
+    tr("Créer un compte"),
+    tr(
+      "Créez un compte Huntini : étudiant (adresse universitaire) ou organisation qui publie un programme.",
+    ),
   );
   const { refresh } = useAuth();
   const navigate = useNavigate();
@@ -44,16 +47,17 @@ export default function Register() {
       const domain = v.email.split("@")[1]?.toLowerCase();
       return {
         username:
-          !USERNAME_RE.test(v.username) && "3 à 30 caractères : lettres minuscules, chiffres et _.",
+          !USERNAME_RE.test(v.username) &&
+          tr("3 à 30 caractères : lettres minuscules, chiffres et _."),
         email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)
-          ? "Adresse email invalide."
+          ? tr("Adresse email invalide.")
           : student && !domainOk(domain)
-            ? `Utilisez votre adresse universitaire (${domainList}).`
+            ? tr("Utilisez votre adresse universitaire ({0}).", domainList)
             : null,
-        password: v.password.length < 12 && "12 caractères minimum.",
-        accept_rules: !v.accept_rules && "Vous devez accepter les règles d’engagement.",
+        password: v.password.length < 12 && tr("12 caractères minimum."),
+        accept_rules: !v.accept_rules && tr("Vous devez accepter les règles d’engagement."),
         ...(!student && !v.display_name.trim()
-          ? { display_name: "Indiquez le nom de l’organisation." }
+          ? { display_name: tr("Indiquez le nom de l’organisation.") }
           : {}),
       };
     },
@@ -70,11 +74,11 @@ export default function Register() {
       <form className="card stack" onSubmit={onSubmit} noValidate>
         <div className="auth-head">
           <Logo />
-          <h1>Créer un compte</h1>
+          <h1>{tr("Créer un compte")}</h1>
         </div>
         <ErrorSummary message={f.formError} />
         <fieldset className="plain-fieldset">
-          <legend className="sr-only">Type de compte</legend>
+          <legend className="sr-only">{tr("Type de compte")}</legend>
           <div className="grid g2">
             <label className="choice-card">
               <input
@@ -86,9 +90,9 @@ export default function Register() {
               <span>
                 <strong>
                   <GraduationCap size={16} aria-hidden="true" className="icon-inline" />
-                  Étudiant
+                  {tr("Étudiant")}
                 </strong>
-                <span className="muted">Je cherche des failles</span>
+                <span className="muted">{tr("Je cherche des failles")}</span>
               </span>
             </label>
             <label className="choice-card">
@@ -101,23 +105,27 @@ export default function Register() {
               <span>
                 <strong>
                   <Building2 size={16} aria-hidden="true" className="icon-inline" />
-                  Organisation
+                  {tr("Organisation")}
                 </strong>
-                <span className="muted">Je publie un programme</span>
+                <span className="muted">{tr("Je publie un programme")}</span>
               </span>
             </label>
           </div>
         </fieldset>
         {!student && (
-          <Field id="f-display_name" label="Nom de l’organisation" error={f.errors.display_name}>
+          <Field
+            id="f-display_name"
+            label={tr("Nom de l’organisation")}
+            error={f.errors.display_name}
+          >
             <input className="input" autoComplete="organization" {...f.bind("display_name")} />
           </Field>
         )}
         <Field
           id="f-username"
-          label={student ? "Pseudo public" : "Identifiant"}
+          label={student ? tr("Pseudo public") : tr("Identifiant")}
           error={f.errors.username}
-          hint="Lettres minuscules, chiffres et _ ; visible dans le classement."
+          hint={tr("Lettres minuscules, chiffres et _ ; visible dans le classement.")}
         >
           <input
             className="input"
@@ -128,12 +136,12 @@ export default function Register() {
         </Field>
         <Field
           id="f-email"
-          label={student ? "Email universitaire" : "Email de contact"}
+          label={student ? tr("Email universitaire") : tr("Email de contact")}
           error={f.errors.email}
           hint={
             student && domains.length
-              ? `Domaines acceptés : ${domainList}. Un lien de vérification sera envoyé.`
-              : "Un lien de vérification sera envoyé à cette adresse."
+              ? tr("Domaines acceptés : {0}. Un lien de vérification sera envoyé.", domainList)
+              : tr("Un lien de vérification sera envoyé à cette adresse.")
           }
         >
           <input
@@ -146,9 +154,9 @@ export default function Register() {
         </Field>
         <Field
           id="f-password"
-          label="Mot de passe"
+          label={tr("Mot de passe")}
           error={f.errors.password}
-          hint="12 caractères minimum."
+          hint={tr("12 caractères minimum.")}
         >
           <PasswordInput autoComplete="new-password" showStrength {...f.bind("password")} />
         </Field>
@@ -163,10 +171,10 @@ export default function Register() {
               aria-describedby={f.errors.accept_rules ? "f-accept_rules-err" : undefined}
             />
             <span>
-              J’accepte les{" "}
+              {tr("J’accepte les")}{" "}
               <Link to="/comment-ca-marche#regles" target="_blank">
-                règles d’engagement
-                <span className="sr-only"> (nouvel onglet)</span>
+                {tr("règles d’engagement")}
+                <span className="sr-only"> {tr("(nouvel onglet)")}</span>
               </Link>
               .
             </span>
@@ -178,10 +186,10 @@ export default function Register() {
           )}
         </div>
         <Button type="submit" block loading={f.submitting}>
-          Créer mon compte
+          {tr("Créer mon compte")}
         </Button>
         <p className="muted small center">
-          Déjà inscrit ? <Link to="/connexion">Se connecter</Link>
+          {tr("Déjà inscrit ?")} <Link to="/connexion">{tr("Se connecter")}</Link>
         </p>
       </form>
     </main>

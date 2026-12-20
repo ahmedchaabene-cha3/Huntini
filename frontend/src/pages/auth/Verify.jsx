@@ -9,11 +9,12 @@ import { useToast } from "../../context/ToastContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { authApi } from "../../services/endpoints";
 import { ROLE_HOME } from "../../utils/constants";
+import { tr } from "../../i18n";
 
 const ICON = { ok: CheckCircle2, error: XCircle, waiting: MailCheck };
 
 export default function Verify() {
-  useDocumentTitle("Vérification de l’email");
+  useDocumentTitle(tr("Vérification de l’email"));
   const [params] = useSearchParams();
   const token = params.get("token");
   const { user, refresh } = useAuth();
@@ -64,63 +65,67 @@ export default function Verify() {
         </div>
         {state === "ok" && (
           <>
-            <h1>Adresse vérifiée</h1>
+            <h1>{tr("Adresse vérifiée")}</h1>
             <p className="muted small">
-              Votre compte est actif : vous pouvez soumettre des rapports.
+              {tr("Votre compte est actif : vous pouvez soumettre des rapports.")}
             </p>
             <Link className="btn btn-primary btn-block" to={home}>
-              {user ? "Aller à mon espace" : "Se connecter"}
+              {user ? tr("Aller à mon espace") : tr("Se connecter")}
             </Link>
           </>
         )}
         {state === "error" && (
           <>
-            <h1>Lien invalide</h1>
+            <h1>{tr("Lien invalide")}</h1>
             <p className="muted small" role="alert">
               {error}
             </p>
             {user && (
               <Button block onClick={resend} loading={sending}>
-                Recevoir un nouveau lien
+                {tr("Recevoir un nouveau lien")}
               </Button>
             )}
           </>
         )}
         {state === "waiting" && (
           <>
-            <h1>{user?.email_verified ? "Adresse déjà vérifiée" : "Vérifiez votre email"}</h1>
+            <h1>
+              {user?.email_verified ? tr("Adresse déjà vérifiée") : tr("Vérifiez votre email")}
+            </h1>
             <p className="muted small">
               {user?.email_verified ? (
-                "Rien à faire de plus."
+                tr("Rien à faire de plus.")
               ) : (
                 <>
-                  Un lien de confirmation a été envoyé
+                  {tr("Un lien de confirmation a été envoyé")}
                   {user ? (
                     <>
                       {" "}
-                      à <strong>{user.email}</strong>
+                      {tr("à")} <strong>{user.email}</strong>
                     </>
                   ) : (
                     ""
                   )}
-                  . La participation aux programmes s’ouvre une fois l’adresse universitaire
-                  vérifiée.
+                  {tr(
+                    ". La participation aux programmes s’ouvre une fois l’adresse universitaire vérifiée.",
+                  )}
                 </>
               )}
             </p>
             {user && !user.email_verified && (
               <Button variant="secondary" block onClick={resend} loading={sending}>
-                Renvoyer le lien
+                {tr("Renvoyer le lien")}
               </Button>
             )}
             {devLink && (
               <Notice tone="teal" className="text-left">
-                Mode développement : <a href={devLink}>ouvrir le lien de vérification</a> (il
-                s’affiche aussi dans la console de Django).
+                {tr("Mode développement :")}{" "}
+                <a href={devLink}>{tr("ouvrir le lien de vérification")}</a>{" "}
+                {tr("(il s’affiche aussi dans la console de Django).")}
               </Notice>
             )}
             <Link className="btn btn-ghost btn-block" to={home}>
-              {user ? "Continuer vers mon espace" : "Retour à la connexion"}
+              {user ? tr("Continuer vers mon espace") : tr("Retour à la connexion")}
             </Link>
           </>
         )}

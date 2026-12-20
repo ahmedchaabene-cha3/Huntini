@@ -7,6 +7,7 @@ import { useAsync } from "../../hooks/useAsync";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { orgApi } from "../../services/endpoints";
 import { formatDays } from "../../utils/format";
+import { tr } from "../../i18n";
 
 const SEV_CLASS = {
   critical: "fill-critical",
@@ -40,20 +41,20 @@ function Bars({ rows, fillClass, labelOf }) {
 export default function ProgramStats() {
   const { id } = useParams();
   const { data, loading, error, reload } = useAsync(() => orgApi.stats(id), [id]);
-  useDocumentTitle(data ? `Statistiques · ${data.program.name}` : "Statistiques");
+  useDocumentTitle(data ? tr("Statistiques · {0}", data.program.name) : tr("Statistiques"));
 
   if (error) return <ErrorState error={error} onRetry={reload} titleAs="h1" />;
   return (
     <>
       <PageHeader
-        title="Statistiques du programme"
+        title={tr("Statistiques du programme")}
         tag="Extension"
         crumbs={[
-          { to: "/organisation/programmes", label: "Mes programmes" },
+          { to: "/organisation/programmes", label: tr("Mes programmes") },
           ...(data
             ? [{ to: `/organisation/programmes/${data.program.id}`, label: data.program.name }]
             : []),
-          { label: "Statistiques" },
+          { label: tr("Statistiques") },
         ]}
       />
       {loading ? (
@@ -64,18 +65,18 @@ export default function ProgramStats() {
       ) : (
         <>
           <div className="grid g4">
-            <StatCard value={data.total} label="rapports reçus" accent />
-            <StatCard value={data.researchers} label="chercheurs" />
-            <StatCard value={data.points_awarded} label="points attribués" />
-            <StatCard value={formatDays(data.avg_delay_days)} label="délai moyen" />
+            <StatCard value={data.total} label={tr("rapports reçus")} accent />
+            <StatCard value={data.researchers} label={tr("chercheurs")} />
+            <StatCard value={data.points_awarded} label={tr("points attribués")} />
+            <StatCard value={formatDays(data.avg_delay_days)} label={tr("délai moyen")} />
           </div>
           <div className="grid g2">
             <div className="card stack">
-              <h2>Par statut</h2>
+              <h2>{tr("Par statut")}</h2>
               <Bars rows={data.by_status} />
             </div>
             <div className="card stack">
-              <h2>Failles validées par gravité</h2>
+              <h2>{tr("Failles validées par gravité")}</h2>
               <Bars
                 rows={data.by_severity}
                 fillClass={(r) => SEV_CLASS[r.value]}
@@ -84,14 +85,14 @@ export default function ProgramStats() {
             </div>
           </div>
           <div className="card stack">
-            <h2>Types de faille les plus signalés</h2>
+            <h2>{tr("Types de faille les plus signalés")}</h2>
             {data.by_owasp.length ? (
               <Bars
                 rows={data.by_owasp.map((r) => ({ ...r, label: `${r.value} · ${r.label}` }))}
                 fillClass={() => "fill-ink"}
               />
             ) : (
-              <p className="muted small">Pas encore de rapport.</p>
+              <p className="muted small">{tr("Pas encore de rapport.")}</p>
             )}
           </div>
         </>

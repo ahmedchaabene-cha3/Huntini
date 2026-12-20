@@ -21,6 +21,7 @@ export const routes = createRoutesFromElements(
         <Route path="chercheurs/:username" element={<P.Researcher />} />
         <Route path="comment-ca-marche" element={<P.HowItWorks />} />
         <Route path="guides" element={<P.Guides />} />
+        <Route path="apprendre" element={<P.Academy />} />
         <Route path="a-propos" element={<P.About />} />
         <Route path="contact" element={<P.Contact />} />
         <Route path="mentions-legales" element={<P.Legal />} />
@@ -35,7 +36,7 @@ export const routes = createRoutesFromElements(
         <Route
           path="inscription"
           element={
-            <GuestOnly>
+            <GuestOnly signup>
               <P.Register />
             </GuestOnly>
           }
@@ -69,6 +70,7 @@ export const routes = createRoutesFromElements(
           <Route path="administration/programmes/:id" element={<P.ProgramReview />} />
           <Route path="administration/litiges" element={<P.Disputes />} />
           <Route path="administration/litiges/:id" element={<P.Arbitration />} />
+          <Route path="administration/recompenses/:id" element={<P.RewardReview />} />
           <Route path="administration/utilisateurs" element={<P.Users />} />
         </Route>
 
