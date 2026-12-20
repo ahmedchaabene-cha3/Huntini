@@ -1,4 +1,5 @@
 import re
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth import password_validation
@@ -9,7 +10,27 @@ from .models import User
 USERNAME_RE = re.compile(r"^[a-z0-9_]{3,30}$")
 
 
+STUDENT_FIELDS = {
+    "first_name", "last_name", "show_real_name", "university", "field_of_study", "study_level", "skills", "github",
+}
+ORGANIZATION_FIELDS = {"org_type", "city", "contact_person", "contact_email"}
+
+
+def check_link(value, domain=None):
+    """Lien http(s) uniquement ; si domain est donne, le lien doit pointer vers ce site."""
+    if not value:
+        return value
+    parts = urlsplit(value)
+    if parts.scheme not in ("http", "https"):
+        raise serializers.ValidationError("Adresse web complète attendue (https://…).")
+    host = (parts.hostname or "").lower()
+    if domain and host != domain and not host.endswith("." + domain):
+        raise serializers.ValidationError(f"Le lien doit pointer vers {domain}.")
+    return value
+
+
 class UserSerializer(serializers.ModelSerializer):
+    skills = serializers.ListField(child=serializers.ChoiceField(choices=User.Skill.choices), required=False)
     initials = serializers.CharField(read_only=True)
     public_name = serializers.CharField(read_only=True)
 
@@ -17,9 +38,45 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = [
             "id", "username", "email", "role", "display_name", "public_name",
-            "initials", "bio", "website", "email_verified", "date_joined",
+            "initials", "bio", "website", "linkedin", "email_verified", "date_joined",
+            "first_name", "last_name", "show_real_name", "university", "field_of_study", "study_level",
+            "skills", "github", "org_type", "city", "contact_person", "contact_email", "avatar",
         ]
         read_only_fields = ["id", "username", "email", "role", "email_verified", "date_joined"]
+
+    def to_representation(self, user):
+        return {**super().to_representation(user), "avatar": user.avatar_code}
+
+    def validate_avatar(self, value):
+        if value and value not in self.instance.avatar_choices:
+            raise serializers.ValidationError("Avatar inconnu.")
+        return value
+
+    def validate_skills(self, value):
+        return list(dict.fromkeys(value))  # sans doublon, dans l'ordre choisi
+
+    def validate_website(self, value):
+        return check_link(value)
+
+    def validate_github(self, value):
+        return check_link(value, "github.com")
+
+    def validate_linkedin(self, value):
+        return check_link(value, "linkedin.com")
+
+    def validate_display_name(self, value):
+        if self.instance and self.instance.is_organization and not value:
+            raise serializers.ValidationError("Indiquez le nom de l'organisation.")
+        return value
+
+    def validate(self, attrs):
+        # Chaque role ne modifie que ses propres champs ; les autres sont ignores.
+        ignored = set()
+        if not self.instance.is_student:
+            ignored |= STUDENT_FIELDS
+        if not self.instance.is_organization:
+            ignored |= ORGANIZATION_FIELDS
+        return {k: v for k, v in attrs.items() if k not in ignored}
 
 
 class RegisterSerializer(serializers.Serializer):
