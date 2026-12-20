@@ -2,7 +2,7 @@ import fs from "fs";
 // axe-core est une devDependency du frontend (npm install dans frontend/ au prealable).
 const AXE = fs.readFileSync(new URL("../../frontend/node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
 const PUBLIC = ["/", "/programmes", "/programmes/portail-du-club-numerique", "/classement", "/chercheurs/nour_t",
-  "/comment-ca-marche", "/guides", "/a-propos", "/contact", "/mentions-legales", "/connexion", "/inscription", "/mot-de-passe-oublie", "/introuvable"];
+  "/comment-ca-marche", "/guides", "/apprendre", "/a-propos", "/contact", "/mentions-legales", "/connexion", "/inscription", "/mot-de-passe-oublie", "/introuvable"];
 const ROLES = {
   "nour.t@universite.example": ["/etudiant", "/etudiant/rapports", "/etudiant/rapports/6", "/etudiant/profil", "/etudiant/badges", "/programmes/portail-du-club-numerique/rapport"],
   "contact@club-numerique.example": ["/organisation", "/organisation/programmes", "/organisation/programmes/nouveau", "/organisation/programmes/1", "/organisation/programmes/1/stats", "/organisation/rapports", "/organisation/rapports/10", "/organisation/profil"],

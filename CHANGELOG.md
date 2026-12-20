@@ -3,6 +3,34 @@
 Les changements notables de Huntini sont consignés ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [Non publié]
+
+### Ajouté
+- Profil étudiant : prénom et nom (masqués par défaut), établissement, filière, niveau d'études,
+  compétences, GitHub et LinkedIn, affichés sur la page publique du chercheur.
+- Profil organisation : type, ville, personne à contacter (visible par l'administration seulement),
+  email de contact et LinkedIn ; encadré « À propos de l'organisation » sur la page d'un programme.
+- Récompenses par programme (attestation, cadeau ou prime de 200 à 2 000 DT), montants
+  conseillés selon le type d'organisation, pictogrammes et suivi du versement.
+- Bandeau défilant sur l'accueil : écoles (logos) et partenaires.
+- Site en français ou en anglais (bouton EN / FR) ; les textes saisis par les utilisateurs ne sont
+  pas traduits.
+- Programmes « Embarqué » et « IA » : cibles nommées, listes OWASP IoT et LLM.
+- Sas sécurisé : l'organisation dépose un fichier ou un accès de test ; l'étudiant vérifié le
+  récupère après un engagement de confidentialité. Registre des retraits, accès révocable.
+- Avatars « Hunter » : huit personnages pour les utilisateurs, huit bâtiments et machines pour les
+  organisations.
+- Page « À propos » racontée par Hunter.
+- Correction : après l'inscription, la page de vérification de l'email s'affiche bien.
+- Page « Apprendre avec Hunter » (Huntini Academy), en développement : cours prévus, sponsor
+  pédagogique envisagé et partenaires e-learning.
+- Hunter, la mascotte antenne : animée sur l'accueil, présente sur quelques pages (dépôt et
+  validation d'un rapport, « Comment ça marche », recherche sans résultat, page introuvable).
+
+### Corrigé
+- Le fond de la boîte de confirmation couvre toute la page.
+- Le portfolio d'un étudiant et le site d'une organisation étaient enregistrés sans être affichés.
+
 ## [1.1.0] - 2026-12-19
 
 ### Ajouté

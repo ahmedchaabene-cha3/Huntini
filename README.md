@@ -35,11 +35,13 @@ React · Django REST Framework · PostgreSQL / SQLite
 - **Soumission de rapport** : URL testée, type OWASP, gravité, étapes, impact, preuve (PNG, JPG, PDF). Le périmètre est vérifié en direct pendant la saisie, puis **revérifié par le serveur**, seul juge.
 - Brouillon conservé automatiquement, suivi du rapport et échanges avec l'organisation sur une même ligne de temps.
 - **Contestation** d'un refus ou d'un doublon.
+- **Profil** : études, compétences, portfolio, GitHub et LinkedIn ; le nom réel reste masqué sauf accord de l'étudiant.
 - **Points** selon la gravité (100 / 50 / 20 / 5), **badges** avec progression, **classement** public et profil chercheur (le détail technique des failles reste privé).
 
 ### Organisations
 
 - Création de programme : brouillon, envoi pour validation avec autorisation signée (PDF), corrections demandées.
+- **Profil** affiché sur les programmes : type, ville, présentation, site web, LinkedIn et email de contact.
 - File de rapports et qualification selon un workflow strict : Nouveau → En analyse → Validé / Refusé / Doublon → Corrigé. Toute autre transition est refusée par l'API.
 - **Statistiques par programme** : rapports par statut, failles par gravité, types OWASP, délai moyen.
 
@@ -52,6 +54,7 @@ React · Django REST Framework · PostgreSQL / SQLite
 
 ### Pour tous
 
+- **Récompenses** facultatives, choisies par l'organisation : attestation, cadeau ou prime de 200 à 2 000 dinars tunisiens (DT), avec des montants conseillés selon la gravité et le type d'organisation. L'offre est affichée avant les tests et figée à l'envoi du rapport ; le suivi va de « À verser » à « Reçue », avec signalement après 14 jours et arbitrage. Huntini ne manipule ni argent ni coordonnées bancaires.
 - **Export d'un rapport en PDF** (feuille d'impression dédiée, sans dépendance).
 - Guides pour débutants, page « Comment ça marche », formulaire de contact (avec un sujet dédié au signalement d'une faille de Huntini).
 - Mot de passe oublié : lien à usage unique, réponse identique que le compte existe ou non.
@@ -80,7 +83,7 @@ python -m venv .venv
 # Windows : .venv\Scripts\activate    macOS/Linux : source .venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py seed          # données de démonstration (--reset pour les recréer)
+python manage.py seed          # données de démonstration (--reset : recréer ; --update : ajouter récompenses et programmes récents à une base existante)
 python manage.py runserver
 
 # Frontend (port 5173), dans un second terminal
@@ -136,9 +139,9 @@ démonstration. Les sous-domaines sont acceptés : `ucar.tn` couvre `insat.ucar.
 
 | Commande | Rôle |
 |---|---|
-| `python manage.py test` (backend) | 30 tests : périmètre, workflow, points, IDOR, CSRF, fichiers, pagination |
+| `python manage.py test` (backend) | 53 tests : profils, récompenses, périmètre, workflow, points, IDOR, CSRF, fichiers, pagination |
 | `ruff check .` (backend) | Analyse statique Python (`requirements-dev.txt`) |
-| `npm test` (frontend) | 22 tests Vitest : utilitaires, composants, accessibilité (axe-core) |
+| `npm test` (frontend) | 50 tests Vitest : mascotte, profils, récompenses, utilitaires, composants, accessibilité (axe-core) |
 | `npm run lint` | ESLint avec `jsx-a11y`, 0 erreur et 0 avertissement exigés |
 | `npm run format:check` | Prettier (`npm run format` pour corriger) |
 | `npm run build` | Build de production dans `frontend/dist` |
@@ -234,6 +237,7 @@ tools/navigateur/  tests automatisés dans Chrome / Edge
 | POST | `/api/reports/:id/transition/` | Organisation du programme |
 | POST | `/api/reports/:id/comments/` | Parties du rapport |
 | POST | `/api/reports/:id/dispute/` | Auteur |
+| POST | `/api/reports/:id/reward/` | Organisation, auteur ou administration selon l'action |
 | GET | `/api/leaderboard/` | Public |
 | GET/POST | `/api/org/programs/` | Organisation |
 | POST | `/api/admin/programs/:id/` | Administration |
