@@ -1,9 +1,20 @@
 // Composants metier partages : bareme, perimetre, regles, workflow d'un rapport.
 import { useState } from "react";
-import { Ban, Check, ChevronRight, CircleCheck, Copy, Copy as Dup, Globe, X } from "lucide-react";
+import {
+  Ban,
+  Check,
+  ChevronRight,
+  CircleCheck,
+  Copy,
+  Copy as Dup,
+  Crosshair,
+  Globe,
+  X,
+} from "lucide-react";
 import { SEVERITIES } from "../../utils/constants";
 import { hostMatches } from "../../utils/scope";
 import { SeverityChip } from "./Chips";
+import { tr } from "../../i18n";
 
 /** Bareme compact (barre laterale) ; `highlight` met en avant la gravite choisie. */
 export function PointsCompact({ highlight }) {
@@ -34,10 +45,16 @@ export function PointsScale() {
   );
 }
 
-/** Liste de domaines ; `hostHit` surligne le domaine qui correspond a la saisie. */
+/** Globe pour un domaine, viseur pour une cible nommee (firmware, agent IA). */
+function TargetIcon({ name }) {
+  const Icon = /^[\w*.-]+\.[a-z]{2,}$/.test(name) ? Globe : Crosshair;
+  return <Icon size={16} aria-hidden="true" />;
+}
+
+/** Liste de cibles ; `hostHit` surligne le domaine qui correspond a la saisie. */
 export function ScopeList({ items, out = false, hostHit }) {
   const [copied, setCopied] = useState(null);
-  if (!items?.length) return <p className="muted small">Aucun domaine.</p>;
+  if (!items?.length) return <p className="muted small">{tr("Aucune cible.")}</p>;
   return (
     <div>
       {items.map((d) => {
@@ -49,15 +66,15 @@ export function ScopeList({ items, out = false, hostHit }) {
             ) : hit ? (
               <CircleCheck size={16} aria-hidden="true" />
             ) : (
-              <Globe size={16} aria-hidden="true" />
+              <TargetIcon name={d} />
             )}
             <span>{d}</span>
             {navigator.clipboard && (
               <button
                 type="button"
                 className="copy"
-                aria-label={`Copier ${d}`}
-                title="Copier"
+                aria-label={tr("Copier {0}", d)}
+                title={tr("Copier")}
                 onClick={() =>
                   navigator.clipboard.writeText(d).then(() => {
                     setCopied(d);
@@ -90,12 +107,12 @@ export function Checklist({ items, negative = false }) {
 
 const MAIN = ["new", "review", "valid", "fixed"];
 const LABEL = {
-  new: "Nouveau",
-  review: "En analyse",
-  valid: "Validé",
-  fixed: "Corrigé",
-  refused: "Refusé",
-  duplicate: "Doublon",
+  new: tr("Nouveau"),
+  review: tr("En analyse"),
+  valid: tr("Validé"),
+  fixed: tr("Corrigé"),
+  refused: tr("Refusé"),
+  duplicate: tr("Doublon"),
 };
 
 /** Suivi du rapport. Refuse/Doublon remplacent "Validé" et terminent le parcours. */
@@ -104,7 +121,7 @@ export function Workflow({ status }) {
   const steps = terminalBad ? ["new", "review", status] : MAIN;
   const current = steps.indexOf(status);
   return (
-    <ol className="workflow" aria-label="Étapes du rapport">
+    <ol className="workflow" aria-label={tr("Étapes du rapport")}>
       {steps.map((s, i) => {
         let cls = "";
         if (i < current) cls = "done";
