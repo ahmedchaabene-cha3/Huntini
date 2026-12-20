@@ -17,7 +17,7 @@ React · Django REST Framework · PostgreSQL / SQLite
 - [Fonctionnalités](#fonctionnalités)
 - [Démarrage rapide](#démarrage-rapide)
 - [Configuration](#configuration)
-- [Tests et qualité](#tests-et-qualité)
+- [Tests](#tests)
 - [Sécurité](#sécurité)
 - [Performances](#performances)
 - [Architecture](#architecture)
@@ -71,7 +71,8 @@ Prérequis : **Python 3.11+**, **Node.js 18+** et, sous Windows, **Git Bash**.
 
 Le script crée l'environnement virtuel, installe les dépendances, applique les migrations,
 charge les données de démonstration, puis lance le backend (port 8000) et le frontend
-(port 5173). Ouvrir **http://localhost:5173**. Détails et options : [DEMARRAGE.md](DEMARRAGE.md).
+(port 5173). Ouvrir **http://localhost:5173** ; **Ctrl+C** arrête tout. Les options
+(`--backend`, `--frontend`, `--no-seed`, `--reset`) sont décrites par `./start.sh --help`.
 
 <details>
 <summary>Lancement manuel</summary>
@@ -135,20 +136,12 @@ démonstration. Les sous-domaines sont acceptés : `ucar.tn` couvre `insat.ucar.
 
 ---
 
-## Tests et qualité
+## Tests
 
-| Commande | Rôle |
-|---|---|
-| `python manage.py test` (backend) | 53 tests : profils, récompenses, périmètre, workflow, points, IDOR, CSRF, fichiers, pagination |
-| `ruff check .` (backend) | Analyse statique Python (`requirements-dev.txt`) |
-| `npm test` (frontend) | 50 tests Vitest : mascotte, profils, récompenses, utilitaires, composants, accessibilité (axe-core) |
-| `npm run lint` | ESLint avec `jsx-a11y`, 0 erreur et 0 avertissement exigés |
-| `npm run format:check` | Prettier (`npm run format` pour corriger) |
-| `npm run build` | Build de production dans `frontend/dist` |
-| `npm run analyze` | Carte du bundle dans `frontend/stats.html` |
-
-Tests dans un vrai navigateur (Chrome ou Edge) : [`tools/navigateur/`](tools/navigateur/README.md)
-et la grille [`docs/TESTS_NAVIGATEURS.md`](docs/TESTS_NAVIGATEURS.md).
+```bash
+cd backend && python manage.py test    # API (environnement virtuel activé)
+cd frontend && npm test                # interface
+```
 
 ---
 
@@ -252,5 +245,3 @@ Authentification sous `/api/auth/` : `register/`, `login/`, `logout/`, `me/`, `v
 
 - **Ahmed Chaabene**
 - **Youssef Feki**
-
-Historique des versions : [CHANGELOG.md](CHANGELOG.md).
