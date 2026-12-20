@@ -2,7 +2,7 @@
 // - @eslint/js : erreurs JavaScript courantes (variables et imports inutilises...)
 // - react / react-hooks : bonnes pratiques React et regles des hooks
 // - react-refresh : garde le rechargement a chaud de Vite fiable
-// - jsx-a11y : accessibilite (consigne 3 de l'objectif 4)
+// - jsx-a11y : accessibilite
 // - eslint-config-prettier : desactive les regles de mise en forme, laissees a Prettier
 import js from "@eslint/js";
 import prettier from "eslint-config-prettier";

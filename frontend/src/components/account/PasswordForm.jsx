@@ -3,6 +3,7 @@ import { useForm } from "../../hooks/useForm";
 import { authApi } from "../../services/endpoints";
 import Button from "../ui/Button";
 import { ErrorSummary, Field, PasswordInput } from "../ui/Field";
+import { passwordError } from "../../utils/validation";
 import { tr } from "../../i18n";
 
 /** Changement de mot de passe (espaces etudiant et organisation). Sans props. */
@@ -12,7 +13,7 @@ export default function PasswordForm() {
   const onSubmit = f.submit(
     (v) => ({
       current_password: !v.current_password && tr("Indiquez votre mot de passe actuel."),
-      new_password: v.new_password.length < 12 && tr("12 caractères minimum."),
+      new_password: passwordError(v.new_password),
       confirm: v.confirm !== v.new_password && tr("Les deux mots de passe diffèrent."),
     }),
     async (v) => {

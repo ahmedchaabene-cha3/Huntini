@@ -1,7 +1,6 @@
 /* Huntini : styles de l'application.
-   Base : assets/style.css du prototype (objectif 2), classes conservees a l'identique
-   (.btn, .chip, .card, .field...) pour garder la fidelite aux maquettes.
-   Les blocs marques "UX" sont les ameliorations de l'objectif 3. */
+   Base (.btn, .chip, .card, .field...) reprise des maquettes ; les blocs marques "UX"
+   ajoutent etats, animations et accessibilite. */
 @import "./design-tokens.css";
 
 * {
@@ -1198,10 +1197,6 @@ th.num {
   font-family: var(--font-sans);
   font-weight: 600;
 }
-.podium {
-  font-family: var(--font-mono);
-  font-weight: 500;
-}
 .rank {
   display: inline-grid;
   place-items: center;
@@ -1626,10 +1621,6 @@ select.input {
   border-color: var(--st-new);
   background: var(--st-new);
   font-weight: 600;
-}
-.wf-step.skipped {
-  opacity: 0.5;
-  text-decoration: line-through;
 }
 .wf-arrow {
   color: var(--slate-400);
@@ -2252,7 +2243,7 @@ pre.steps {
 }
 
 /* ==========================================================================
-   Objectif 4 : composants factorises et utilitaires (tokens de la charte)
+   Composants factorises et utilitaires (tokens de la charte)
    ========================================================================== */
 
 /* Utilitaires d'espacement (remplacent les styles en ligne) */
@@ -2667,7 +2658,7 @@ pre.steps {
 }
 
 /* ==========================================================================
-   Objectif 4 : animations legeres, focus, cibles tactiles (UX et WCAG 2.1 AA)
+   Animations legeres, focus, cibles tactiles (UX et WCAG 2.1 AA)
    Toutes les durees viennent des tokens (150 a 250 ms) ; la regle
    prefers-reduced-motion plus haut neutralise animations et transitions.
    ========================================================================== */

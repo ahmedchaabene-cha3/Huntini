@@ -122,13 +122,11 @@ function EditorForm({ program }) {
         if (file) data.append("authorization", file);
         if (asset && airlock) data.append("asset", asset);
         if (submit) data.append("submit", "true");
-        if (editing) await orgApi.updateProgram(program.id, data);
-        else await orgApi.createProgram(data);
-        toast.success(
-          submit && canSubmit
-            ? tr("Programme envoyé pour validation.")
-            : tr("Programme enregistré."),
-        );
+        const saved = editing
+          ? await orgApi.updateProgram(program.id, data)
+          : await orgApi.createProgram(data);
+        const sent = saved.status === "pending" && program?.status !== "pending";
+        toast.success(sent ? tr("Programme envoyé pour validation.") : tr("Programme enregistré."));
         navigate("/organisation/programmes");
       },
     )();
@@ -277,7 +275,9 @@ function EditorForm({ program }) {
           items={[
             tr("L’équipe Huntini vérifie le périmètre et l’autorisation."),
             tr("Le programme est visible après validation."),
-            tr("Vous pouvez modifier le périmètre à tout moment."),
+            tr(
+              "Modifier ensuite la cible, les règles ou l’autorisation demande une nouvelle validation.",
+            ),
           ]}
         />
         <h2 className="h3">{tr("Barème appliqué")}</h2>
@@ -344,6 +344,14 @@ export default function ProgramEditor() {
         <Notice tone="teal">
           {tr(
             "Ce programme est en cours de validation. Vous pouvez encore corriger le formulaire.",
+          )}
+        </Notice>
+      )}
+
+      {published && (
+        <Notice tone="teal">
+          {tr(
+            "Modifier la cible, le périmètre, les règles, l’accès de test ou l’autorisation renvoie le programme en validation : il est masqué jusqu’à l’accord de l’équipe Huntini.",
           )}
         </Notice>
       )}

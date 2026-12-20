@@ -1,4 +1,4 @@
-// Routes : reprennent les URL prevues au sitemap de l'objectif 2 (section 1).
+// Routes : URL du site et page affichee pour chacune.
 // Les pages sont importees depuis routes/pages.js (React.lazy, un chunk par page).
 import { createBrowserRouter, createRoutesFromElements, Route } from "react-router-dom";
 import { GuestOnly, RootLayout, SiteLayout } from "./components/layout/Layouts";

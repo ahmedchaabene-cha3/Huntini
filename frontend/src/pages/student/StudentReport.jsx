@@ -14,6 +14,7 @@ import { useAsync } from "../../hooks/useAsync";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { reportApi } from "../../services/endpoints";
 import { offerFor } from "../../utils/rewards";
+import { isValidated } from "../../utils/constants";
 import { tr } from "../../i18n";
 
 const DISPUTE_CHIP = { open: "st-review", overturned: "st-valid" };
@@ -141,7 +142,7 @@ export default function StudentReport() {
   if (error) return <ErrorState error={error} onRetry={reload} titleAs="h1" />;
 
   const offer = offerFor(report.reward_offer, report.severity_estimated);
-  const rewarded = ["valid", "fixed"].includes(report.status);
+  const validated = isValidated(report.status);
   return (
     <ReportView
       report={report}
@@ -150,7 +151,7 @@ export default function StudentReport() {
       followNote={tr("Points attribués à la validation")}
       side={
         <>
-          {rewarded && (
+          {validated && (
             <HunterSays mood="party">
               {tr("Signal confirmé, bien joué ! +")}
               {report.points} {tr("points pour vous.")}
@@ -178,9 +179,9 @@ export default function StudentReport() {
                 <StatusChip value={report.status} />
               </div>
               <div>
-                <span>{rewarded ? tr("Points obtenus") : tr("Points possibles")}</span>
-                <span className={`mono${rewarded ? " pts-pos" : ""}`}>
-                  {rewarded ? `+${report.points}` : `${report.potential_points}`} pts
+                <span>{validated ? tr("Points obtenus") : tr("Points possibles")}</span>
+                <span className={`mono${validated ? " pts-pos" : ""}`}>
+                  {validated ? `+${report.points}` : `${report.potential_points}`} pts
                 </span>
               </div>
               {offer && ["new", "review"].includes(report.status) && (

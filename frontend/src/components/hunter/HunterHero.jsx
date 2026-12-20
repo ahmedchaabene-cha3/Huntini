@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Hunter from "./Hunter";
+import { prefersReducedMotion } from "../../hooks/usePresence";
 import { tr } from "../../i18n";
 
 const LINES = [
@@ -20,8 +21,7 @@ export default function HunterHero() {
   const [clicks, setClicks] = useState(0);
 
   useEffect(() => {
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced || clicks || line >= LINES.length - 1) return undefined;
+    if (prefersReducedMotion() || clicks || line >= LINES.length - 1) return undefined;
     const t = setTimeout(() => setLine((n) => n + 1), DELAY);
     return () => clearTimeout(t);
   }, [line, clicks]);

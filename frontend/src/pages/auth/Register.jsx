@@ -8,6 +8,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useForm } from "../../hooks/useForm";
 import { authApi, publicApi } from "../../services/endpoints";
+import { emailError, passwordError } from "../../utils/validation";
 import { tr } from "../../i18n";
 
 const USERNAME_RE = /^[a-z0-9_]{3,30}$/;
@@ -49,12 +50,12 @@ export default function Register() {
         username:
           !USERNAME_RE.test(v.username) &&
           tr("3 à 30 caractères : lettres minuscules, chiffres et _."),
-        email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)
-          ? tr("Adresse email invalide.")
-          : student && !domainOk(domain)
-            ? tr("Utilisez votre adresse universitaire ({0}).", domainList)
-            : null,
-        password: v.password.length < 12 && tr("12 caractères minimum."),
+        email:
+          emailError(v.email) ||
+          (student &&
+            !domainOk(domain) &&
+            tr("Utilisez votre adresse universitaire ({0}).", domainList)),
+        password: passwordError(v.password),
         accept_rules: !v.accept_rules && tr("Vous devez accepter les règles d’engagement."),
         ...(!student && !v.display_name.trim()
           ? { display_name: tr("Indiquez le nom de l’organisation.") }

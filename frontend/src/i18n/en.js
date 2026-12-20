@@ -261,7 +261,6 @@ export const WORDS = {
   "Déposer un fichier": "Drop a file",
   "ou cliquer pour parcourir": "or click to browse",
   ", 10 Mo max.": ", 10 MB max.",
-  " Fichier actuel : {0}.": " Current file: {0}.",
   "Écoles et partenaires": "Schools and partners",
   "Ouvert à tous les hunters étudiants, notamment de":
     "Open to all student hunters, including from",
@@ -475,7 +474,10 @@ export const WORDS = {
   "L’équipe Huntini vérifie le périmètre et l’autorisation.":
     "The Huntini team checks the scope and the authorization.",
   "Le programme est visible après validation.": "The program is visible once approved.",
-  "Vous pouvez modifier le périmètre à tout moment.": "You can change the scope at any time.",
+  "Modifier ensuite la cible, les règles ou l’autorisation demande une nouvelle validation.":
+    "Changing the target, rules or authorization later requires a new review.",
+  "Modifier la cible, le périmètre, les règles, l’accès de test ou l’autorisation renvoie le programme en validation : il est masqué jusqu’à l’accord de l’équipe Huntini.":
+    "Changing the target, scope, rules, test access or authorization sends the program back for review: it is hidden until the Huntini team approves it.",
   "Barème appliqué": "Points scale applied",
   "Modifier le programme": "Edit the program",
   Statistiques: "Statistics",
@@ -974,6 +976,8 @@ export const WORDS = {
   "« {0} » deviendra visible par tous les étudiants, qui pourront soumettre des rapports sur {1}.":
     "“{0}” will become visible to all students, who will be able to submit reports on {1}.",
   "Certains champs sont à corriger.": "Some fields need to be corrected.",
+  "Le programme a changé depuis son ouverture. Relisez-le avant de décider.":
+    "The program has changed since you opened it. Read it again before deciding.",
   "Requête invalide.": "Invalid request.",
   "Le contenu du fichier ne correspond pas à son extension.":
     "The file content does not match its extension.",

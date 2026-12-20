@@ -3,7 +3,7 @@ import { AlertTriangle, CircleCheck, Download, FileDown, Paperclip, Send } from 
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { reportApi } from "../../services/endpoints";
-import { SEVERITY, STATUSES } from "../../utils/constants";
+import { isValidated, SEVERITY, STATUSES } from "../../utils/constants";
 import { formatDate, formatSize, rewardLabel, timeAgo } from "../../utils/format";
 import { Workflow } from "../ui/Bounty";
 import Button from "../ui/Button";
@@ -13,11 +13,13 @@ import Notice from "../ui/Notice";
 import { PageHeader } from "../ui/PageHeader";
 import { tr } from "../../i18n";
 
+/** Couleur d'un evenement, d'apres son texte : en francais, ou en anglais si le site est traduit. */
 function eventTone(body) {
-  if (/contestée/i.test(body)) return "ev-bad";
-  if (/validée|corrigée|rouvert|versée|reçue/i.test(body)) return "ev-valid";
-  if (/refusé|doublon/i.test(body)) return "ev-bad";
-  if (/analyse/i.test(body)) return "ev-review";
+  if (/contestée|disputed/i.test(body)) return "ev-bad";
+  if (/validée|corrigée|rouvert|versée|reçue|validated|fixed|reopened|as paid|received/i.test(body))
+    return "ev-valid";
+  if (/refusé|doublon|rejected|duplicate/i.test(body)) return "ev-bad";
+  if (/analyse|in review/i.test(body)) return "ev-review";
   return "";
 }
 
@@ -164,7 +166,7 @@ function PrintSummary({ report }) {
       report.severity_final ? SEVERITY[report.severity_final]?.label : tr("Non qualifiée"),
     ],
     [tr("Statut"), STATUSES[report.status]],
-    ["Points", ["valid", "fixed"].includes(report.status) ? `+${report.points}` : "0"],
+    ["Points", isValidated(report.status) ? `+${report.points}` : "0"],
     ...(report.reward
       ? [[tr("Récompense"), `${rewardLabel(report.reward)} (${report.reward.status_label})`]]
       : []),

@@ -9,9 +9,8 @@ import { useAuth } from "../../context/AuthContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useForm } from "../../hooks/useForm";
 import { publicApi } from "../../services/endpoints";
+import { emailError } from "../../utils/validation";
 import { tr } from "../../i18n";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Contact() {
   useDocumentTitle(
@@ -33,7 +32,7 @@ export default function Contact() {
   const onSubmit = f.submit(
     (v) => ({
       name: !v.name.trim() && tr("Indiquez votre nom."),
-      email: !EMAIL_RE.test(v.email) && tr("Adresse email invalide."),
+      email: emailError(v.email),
       message:
         v.message.trim().length < 20 &&
         tr("Votre message est un peu court (20 caractères minimum)."),

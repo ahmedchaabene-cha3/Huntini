@@ -4,8 +4,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import RouteError from "../components/layout/RouteError";
+import { CommentThread } from "../components/reports/ReportView";
 import Button from "../components/ui/Button";
 import Pagination from "../components/ui/Pagination";
+import { renderRoute } from "./render";
 
 afterEach(cleanup);
 
@@ -50,5 +52,20 @@ describe("RouteError (errorElement)", () => {
     expect(screen.getByRole("button", { name: "Réessayer" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Retour à l’accueil" }).getAttribute("href")).toBe("/");
     expect(document.body.textContent).not.toContain("x is undefined");
+  });
+});
+
+describe("Fil d'un rapport", () => {
+  it.each([
+    ["Faille validée (gravité Élevée) : 50 points crédités.", "ev-valid"],
+    ["Bug validated (severity: High): 50 points credited.", "ev-valid"],
+    ["Rapport refusé.", "ev-bad"],
+    ["Report rejected.", "ev-bad"],
+    ["Decision disputed: the Huntini team will arbitrate.", "ev-bad"],
+    ["Report taken on: status “In review”.", "ev-review"],
+  ])("colore « %s » en français comme en anglais", (body, tone) => {
+    const comment = { id: 1, author: { name: "Club" }, body, is_system: true, created_at: "" };
+    const { container } = renderRoute(<CommentThread report={{ id: 1, comments: [comment] }} />);
+    expect(container.querySelector(".event").className).toContain(tone);
   });
 });

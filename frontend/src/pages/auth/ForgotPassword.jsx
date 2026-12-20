@@ -7,6 +7,7 @@ import { useToast } from "../../context/ToastContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useForm } from "../../hooks/useForm";
 import { authApi } from "../../services/endpoints";
+import { emailError, passwordError } from "../../utils/validation";
 import { tr } from "../../i18n";
 
 function RequestForm() {
@@ -14,7 +15,7 @@ function RequestForm() {
   const f = useForm({ email: "" });
   const onSubmit = f.submit(
     (v) => ({
-      email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email) && tr("Adresse email invalide."),
+      email: emailError(v.email),
     }),
     async (v) => {
       await authApi.requestReset(v.email);
@@ -68,7 +69,7 @@ function ResetForm({ uid, token }) {
   const f = useForm({ new_password: "", confirm: "" });
   const onSubmit = f.submit(
     (v) => ({
-      new_password: v.new_password.length < 12 && tr("12 caractères minimum."),
+      new_password: passwordError(v.new_password),
       confirm: v.confirm !== v.new_password && tr("Les deux mots de passe diffèrent."),
     }),
     async (v) => {

@@ -118,7 +118,6 @@ export function FileDrop({
   accept = ".png,.jpg,.jpeg,.pdf",
   maxMb = 10,
   invalid,
-  existing,
   prompt,
   fieldLabel,
   "aria-describedby": describedBy,
@@ -197,7 +196,6 @@ export function FileDrop({
         <span className="micro" id={`${id}-formats`}>
           {ACCEPT_LABEL[accept] || accept}
           {tr(", {0} Mo max.", maxMb)}
-          {existing ? tr(" Fichier actuel : {0}.", existing) : ""}
         </span>
       </div>
       {localError && (

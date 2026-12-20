@@ -1,5 +1,5 @@
 import { tr } from "../i18n";
-// Referentiels de l'objectif 1 (bareme, statuts). L'API expose les memes valeurs via /api/meta/.
+// Referentiels (bareme, statuts, OWASP). L'API expose les memes valeurs via /api/meta/.
 
 export const SEVERITIES = [
   {
@@ -32,6 +32,9 @@ export const STATUSES = {
   duplicate: tr("Doublon"),
   fixed: tr("Corrigé"),
 };
+
+/** Faille reconnue par l'organisation : elle rapporte des points. */
+export const isValidated = (status) => status === "valid" || status === "fixed";
 
 export const PROGRAM_STATUSES = {
   draft: tr("Brouillon"),

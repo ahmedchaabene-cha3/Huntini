@@ -49,7 +49,12 @@ export default function ProgramReview() {
     }
     setBusy(decision);
     try {
-      await adminApi.reviewProgram(p.id, { decision, note, checks });
+      await adminApi.reviewProgram(p.id, {
+        decision,
+        note,
+        checks,
+        updated_at: p.updated_at,
+      });
       toast.success(
         decision === "publish"
           ? tr("« {0} » est publié.", p.name)
@@ -60,6 +65,10 @@ export default function ProgramReview() {
       toast.error(e.message);
       setBusy(null);
       setConfirm(false);
+      if (e.status === 409) {
+        setChecks({}); // le programme a change : tout est a relire
+        reload();
+      }
     }
   }
 

@@ -5,7 +5,7 @@ import { PageHero } from "../../components/ui/PageHeader";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { tr } from "../../i18n";
 
-// Extension de l'objectif 1 : mini-guides de formation (contenu statique).
+// Mini-guides de formation (contenu statique).
 const GUIDES = [
   {
     title: tr("Rédiger un bon rapport"),

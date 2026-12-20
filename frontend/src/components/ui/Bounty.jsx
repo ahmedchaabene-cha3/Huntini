@@ -11,7 +11,7 @@ import {
   Globe,
   X,
 } from "lucide-react";
-import { SEVERITIES } from "../../utils/constants";
+import { SEVERITIES, STATUSES } from "../../utils/constants";
 import { hostMatches } from "../../utils/scope";
 import { SeverityChip } from "./Chips";
 import { tr } from "../../i18n";
@@ -106,14 +106,6 @@ export function Checklist({ items, negative = false }) {
 }
 
 const MAIN = ["new", "review", "valid", "fixed"];
-const LABEL = {
-  new: tr("Nouveau"),
-  review: tr("En analyse"),
-  valid: tr("Validé"),
-  fixed: tr("Corrigé"),
-  refused: tr("Refusé"),
-  duplicate: tr("Doublon"),
-};
 
 /** Suivi du rapport. Refuse/Doublon remplacent "Validé" et terminent le parcours. */
 export function Workflow({ status }) {
@@ -138,7 +130,7 @@ export function Workflow({ status }) {
               {i < current && <Check aria-hidden="true" />}
               {s === "refused" && i === current && <X aria-hidden="true" />}
               {s === "duplicate" && i === current && <Dup aria-hidden="true" />}
-              {LABEL[s]}
+              {STATUSES[s]}
             </span>
           </li>
         );

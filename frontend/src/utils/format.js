@@ -1,4 +1,6 @@
 import { lang, locale, tr } from "../i18n";
+import { PASSWORD_MIN } from "./validation";
+
 const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
 const dateFmt = new Intl.DateTimeFormat(locale, {
   day: "numeric",
@@ -42,15 +44,15 @@ export function plural(n, one, many = `${one}s`) {
   return `${n} ${tr(n > 1 || (lang === "en" && n === 0) ? many : one)}`;
 }
 
-// Force du mot de passe : longueur (12 minimum cote serveur) et variete.
+// Force du mot de passe : longueur et variete.
 export function passwordStrength(pwd) {
   if (!pwd) return 0;
   let score = 0;
-  if (pwd.length >= 12) score++;
+  if (pwd.length >= PASSWORD_MIN) score++;
   if (pwd.length >= 16) score++;
   if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score++;
   if (/\d/.test(pwd) && /[^A-Za-z0-9]/.test(pwd)) score++;
-  return pwd.length < 12 ? Math.min(score, 1) || 1 : Math.max(score, 2);
+  return pwd.length < PASSWORD_MIN ? Math.min(score, 1) || 1 : Math.max(score, 2);
 }
 
 // Delai moyen en jours, au format francais (« 2,5 j ») ; tiret si inconnu.

@@ -42,7 +42,6 @@ export const reportApi = {
   dispute: (id, reason) => api.post(`/reports/${id}/dispute/`, { reason }),
   /** data : { action: pay | confirm | dispute | owed | settled, note } */
   reward: (id, data) => api.post(`/reports/${id}/reward/`, data),
-  attachmentUrl: (id) => `/api/reports/${id}/attachment/`,
 };
 
 export const orgApi = {

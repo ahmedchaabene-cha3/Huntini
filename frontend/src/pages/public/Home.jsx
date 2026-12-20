@@ -12,6 +12,7 @@ import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { publicApi } from "../../services/endpoints";
 import { ROLE_HOME } from "../../utils/constants";
 import KindTag from "../../components/programs/KindTag";
+import { prefersReducedMotion } from "../../hooks/usePresence";
 import { KINDS } from "../../utils/constants";
 import { tr } from "../../i18n";
 
@@ -20,9 +21,7 @@ const COMMAND = tr("sudo huntini maintenant");
 
 /** Demo du hero : la commande se tape, puis le rapport progresse jusqu'a la validation. */
 function ScopeDemo() {
-  const reduced =
-    typeof window !== "undefined" &&
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const reduced = prefersReducedMotion();
   const [typed, setTyped] = useState(reduced ? COMMAND.length : 0);
   const [stage, setStage] = useState(reduced ? 3 : 0);
 

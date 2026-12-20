@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { prefersReducedMotion } from "../../hooks/usePresence";
 
 const BROWS = {
   happy: ["M30 57q11-8 22-2", "M62 55q11-6 22 2"],
@@ -23,8 +24,7 @@ export default function Hunter({ mood = "happy", size = 120, follow = false, hat
   const ref = useRef(null);
 
   useEffect(() => {
-    if (!follow || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
-      return undefined;
+    if (!follow || prefersReducedMotion()) return undefined;
     // Variables CSS plutot qu'un etat React : aucun nouveau rendu pendant le mouvement.
     function look(e) {
       const svg = ref.current;
