@@ -1,7 +1,5 @@
-import logging
-
 from django.conf import settings
-from django.contrib.auth import authenticate, login, logout, password_validation, update_session_auth_hash
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.tokens import default_token_generator
 from django.core import signing
 from django.core.mail import send_mail
@@ -21,9 +19,9 @@ from .serializers import (
     PasswordResetConfirmSerializer,
     RegisterSerializer,
     UserSerializer,
+    password_errors,
 )
 
-log = logging.getLogger(__name__)
 VERIFY_SALT = "huntini.email-verification"
 VERIFY_MAX_AGE = 60 * 60 * 48  # 48 h
 
@@ -105,7 +103,7 @@ class LogoutView(APIView):
 
 class VerifyEmailView(APIView):
     def post(self, request):
-        token = request.data.get("token", "")
+        token = str(request.data.get("token", ""))
         try:
             data = signing.loads(token, salt=VERIFY_SALT, max_age=VERIFY_MAX_AGE)
         except signing.SignatureExpired:
@@ -181,10 +179,9 @@ class PasswordResetConfirmView(APIView):
             user = None
         if user is None or not default_token_generator.check_token(user, ser.validated_data["token"]):
             return Response({"detail": "Lien invalide ou expiré.", "errors": {}}, status=400)
-        try:
-            password_validation.validate_password(ser.validated_data["new_password"], user)
-        except Exception as exc:
-            return Response({"detail": "Mot de passe trop faible.", "errors": {"new_password": list(exc.messages)}}, status=400)
+        errors = password_errors(ser.validated_data["new_password"], user)
+        if errors:
+            return Response({"detail": "Mot de passe trop faible.", "errors": {"new_password": errors}}, status=400)
         user.set_password(ser.validated_data["new_password"])
         user.save()
         return Response({"detail": "Mot de passe modifié. Vous pouvez vous connecter."})

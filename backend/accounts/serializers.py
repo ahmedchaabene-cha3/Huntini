@@ -3,6 +3,7 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth import password_validation
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from .models import User
@@ -14,6 +15,15 @@ STUDENT_FIELDS = {
     "first_name", "last_name", "show_real_name", "university", "field_of_study", "study_level", "skills", "github",
 }
 ORGANIZATION_FIELDS = {"org_type", "city", "contact_person", "contact_email"}
+
+
+def password_errors(password, user):
+    """Regles AUTH_PASSWORD_VALIDATORS non respectees ; liste vide si le mot de passe convient."""
+    try:
+        password_validation.validate_password(password, user)
+    except DjangoValidationError as exc:
+        return list(exc.messages)
+    return []
 
 
 def check_link(value, domain=None):
@@ -117,10 +127,9 @@ class RegisterSerializer(serializers.Serializer):
         if attrs["role"] == User.Role.ORGANIZATION and not attrs.get("display_name", "").strip():
             raise serializers.ValidationError({"display_name": "Indiquez le nom de l'organisation."})
         candidate = User(username=attrs["username"], email=attrs["email"])
-        try:
-            password_validation.validate_password(attrs["password"], candidate)
-        except Exception as exc:  # ValidationError de Django
-            raise serializers.ValidationError({"password": list(exc.messages)})
+        errors = password_errors(attrs["password"], candidate)
+        if errors:
+            raise serializers.ValidationError({"password": errors})
         return attrs
 
     def create(self, data):
@@ -146,10 +155,9 @@ class PasswordChangeSerializer(serializers.Serializer):
         user = self.context["request"].user
         if not user.check_password(attrs["current_password"]):
             raise serializers.ValidationError({"current_password": "Mot de passe actuel incorrect."})
-        try:
-            password_validation.validate_password(attrs["new_password"], user)
-        except Exception as exc:
-            raise serializers.ValidationError({"new_password": list(exc.messages)})
+        errors = password_errors(attrs["new_password"], user)
+        if errors:
+            raise serializers.ValidationError({"new_password": errors})
         return attrs
 
 

@@ -3,7 +3,7 @@ import zlib
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
-# Avatars « Hunter » (dessins dans frontend/src/components/hunter/avatars.jsx) : une famille par role.
+# Avatars « Hunter » (dessins dans frontend/src/components/hunter/HunterAvatar.jsx) : une famille par role.
 STUDENT_AVATARS = ["classic", "hoodie", "detective", "ninja", "wizard", "astronaut", "pirate", "gamer"]
 ORGANIZATION_AVATARS = ["tower", "school", "rocket", "lighthouse", "server", "dish", "factory", "chip"]
 # Avatar d'une organisation qui n'a rien choisi, selon son type.

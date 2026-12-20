@@ -136,6 +136,11 @@ UNIVERSITY_EMAIL_DOMAINS = env_list("UNIVERSITY_EMAIL_DOMAINS", "universite.exam
 
 # En developpement les emails (verification, mot de passe) s'affichent dans la console.
 EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Huntini <no-reply@huntini.example>")
 
 # Sessions et cookies
@@ -160,6 +165,9 @@ REST_FRAMEWORK = {
         "contact": "5/min",
         "password_reset": "5/min",
     },
+    # Nombre de proxys de confiance devant Django. A 0, l'en-tete X-Forwarded-For est ignore :
+    # sinon, le changer a chaque requete contournerait les limites ci-dessus.
+    "NUM_PROXIES": int(env("DJANGO_NUM_PROXIES", "0")),
     "EXCEPTION_HANDLER": "config.exceptions.exception_handler",
 }
 
