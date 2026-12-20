@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Comment, Dispute, Program, Report
+from .models import Comment, Dispute, Program, Report, Reward
 
 
 @admin.register(Program)
@@ -28,3 +28,9 @@ class ReportAdmin(admin.ModelAdmin):
 class DisputeAdmin(admin.ModelAdmin):
     list_display = ("report", "contested_status", "status", "created_at")
     list_filter = ("status",)
+
+
+@admin.register(Reward)
+class RewardAdmin(admin.ModelAdmin):
+    list_display = ("report", "type", "amount", "status", "due_at", "paid_at", "received_at")
+    list_filter = ("status", "type")

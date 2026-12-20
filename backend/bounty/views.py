@@ -17,12 +17,13 @@ from config.pagination import OptionalPagination, paginate
 
 from . import constants as c
 from . import services
-from .models import Comment, Dispute, Program, Report
+from .models import AssetAccess, Comment, Dispute, Program, Report, Reward
 from .serializers import (
     CommentSerializer,
     DisputeSerializer,
     ProgramDetailSerializer,
     ProgramListSerializer,
+    ProgramPrivateSerializer,
     ProgramWriteSerializer,
     ReportCreateSerializer,
     ReportDetailSerializer,
@@ -40,7 +41,7 @@ def program_qs():
 
 
 def report_qs():
-    return Report.objects.select_related("program__owner", "author", "dispute")
+    return Report.objects.select_related("program__owner", "author", "dispute", "reward")
 
 
 def report_detail_qs():
@@ -138,8 +139,16 @@ class ResearcherView(APIView):
         return Response({
             "username": user.username,
             "initials": user.initials,
+            "avatar": user.avatar_code,
             "bio": user.bio,
             "website": user.website,
+            "github": user.github,
+            "linkedin": user.linkedin,
+            "real_name": user.public_real_name,
+            "university": user.university,
+            "field_of_study": user.field_of_study,
+            "study_level": user.get_study_level_display(),
+            "skills": user.skill_labels,
             "verified": user.email_verified,
             "date_joined": user.date_joined,
             "summary": services.student_summary(user),
@@ -155,6 +164,12 @@ class ResearcherView(APIView):
 
 # ---------- Espace etudiant ----------
 
+def pending_rewards(**filters):
+    """Rapports dont la recompense n'est pas encore confirmee, du plus ancien au plus recent."""
+    reports = report_qs().filter(reward__isnull=False, **filters).exclude(reward__status=c.REWARD_RECEIVED)
+    return ReportListSerializer(reports.order_by("reward__due_at"), many=True).data
+
+
 class StudentDashboardView(APIView):
     permission_classes = [IsStudent]
 
@@ -165,6 +180,7 @@ class StudentDashboardView(APIView):
             "summary": services.student_summary(request.user),
             "recent": ReportListSerializer(reports, many=True).data,
             "leaderboard": top,
+            "rewards": pending_rewards(author=request.user),
             "open_count": request.user.reports.filter(status__in=c.OPEN_STATUSES).count(),
         })
 
@@ -250,6 +266,13 @@ class ReportDisputeView(ReportDetailView):
         return Response(ReportDetailSerializer(report, context={"request": request}).data, status=201)
 
 
+class ReportRewardView(ReportDetailView):
+    def post(self, request, pk):
+        report = self.get_report(request, pk)
+        services.update_reward(report, request.user, request.data.get("action"), str(request.data.get("note", "")))
+        return self.get(request, pk)
+
+
 class ReportAttachmentView(ReportDetailView):
     def get(self, request, pk):
         report = self.get_report(request, pk)
@@ -282,9 +305,19 @@ class OrgDashboardView(APIView):
                 "published": programs.filter(status=c.PROGRAM_PUBLISHED).count(),
                 "avg_delay_days": avg_delay_days(reports),
             },
+            "rewards": pending_rewards(program__owner=request.user),
             "queue": ReportListSerializer(queue, many=True).data,
             "programs": ProgramListSerializer(programs, many=True).data,
         })
+
+
+def require_access(data, program=None):
+    """Embarque ou IA : sans fichier ni acces de test, il n'y aurait rien a tester."""
+    def value(name, default=""):
+        return data.get(name, getattr(program, name, default))
+
+    if value("kind", "web") in c.NAMED_KINDS and not (value("asset") or value("access_notes")):
+        raise ValidationError({"asset": "Déposez un fichier ou décrivez un accès de test."})
 
 
 class OrgProgramListCreateView(APIView):
@@ -301,8 +334,10 @@ class OrgProgramListCreateView(APIView):
         submit = str(request.data.get("submit", "")).lower() in ("1", "true")
         if submit and not ser.validated_data.get("authorization"):
             raise ValidationError({"authorization": "L'autorisation signée est exigée avant l'envoi pour validation."})
+        if submit:
+            require_access(ser.validated_data)
         program = ser.save(owner=request.user, status=c.PROGRAM_PENDING if submit else c.PROGRAM_DRAFT)
-        return Response(ProgramDetailSerializer(program_qs().get(pk=program.pk)).data, status=201)
+        return Response(ProgramPrivateSerializer(program_qs().get(pk=program.pk)).data, status=201)
 
 
 class OrgProgramDetailView(APIView):
@@ -313,7 +348,7 @@ class OrgProgramDetailView(APIView):
         return get_object_or_404(program_qs(), pk=pk, owner=request.user)
 
     def get(self, request, pk):
-        return Response(ProgramDetailSerializer(self.get_program(request, pk)).data)
+        return Response(ProgramPrivateSerializer(self.get_program(request, pk)).data)
 
     def patch(self, request, pk):
         program = self.get_program(request, pk)
@@ -324,9 +359,10 @@ class OrgProgramDetailView(APIView):
         if submit and program.status in (c.PROGRAM_DRAFT, c.PROGRAM_CHANGES):
             if not (ser.validated_data.get("authorization") or program.authorization):
                 raise ValidationError({"authorization": "L'autorisation signée est exigée avant l'envoi pour validation."})
+            require_access(ser.validated_data, program)
             extra["status"] = c.PROGRAM_PENDING
         ser.save(**extra)
-        return Response(ProgramDetailSerializer(self.get_program(request, pk)).data)
+        return Response(ProgramPrivateSerializer(self.get_program(request, pk)).data)
 
 
 class OrgProgramStatsView(APIView):
@@ -385,6 +421,82 @@ class ProgramAuthorizationView(APIView):
                             filename=f"autorisation-{program.slug}.pdf")
 
 
+# ---------- Sas : remise d'un fichier ou d'un acces de test ----------
+# Sens unique : l'organisation depose sur Huntini, l'etudiant retire sur Huntini. Aucun des deux ne se
+# connecte a l'autre ; seul le rapport revient vers l'organisation.
+
+def granted_access(program, user):
+    return AssetAccess.objects.filter(program=program, student=user, revoked=False).first()
+
+
+class ProgramAccessView(APIView):
+    permission_classes = [IsVerifiedStudent]
+
+    def get(self, request, slug):
+        program = get_object_or_404(Program, slug=slug, status=c.PROGRAM_PUBLISHED)
+        access = AssetAccess.objects.filter(program=program, student=request.user).first()
+        if access is None or access.revoked:
+            return Response({"granted": False, "revoked": bool(access)})
+        return Response({
+            "granted": True, "revoked": False, "accepted_at": access.accepted_at, "notes": program.access_notes,
+            "file": {"name": program.asset_name, "size": program.asset_size, "sha256": program.asset_sha256}
+            if program.asset else None,
+        })
+
+    def post(self, request, slug):
+        program = get_object_or_404(Program, slug=slug, status=c.PROGRAM_PUBLISHED)
+        if not (program.asset or program.access_notes):
+            raise Http404
+        if request.data.get("accept") is not True:
+            raise ValidationError({"accept": "Acceptez l'engagement de confidentialité."})
+        AssetAccess.objects.get_or_create(program=program, student=request.user)  # ne retablit pas un acces retire
+        return self.get(request, slug)
+
+
+class ProgramAssetView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, slug):
+        program = get_object_or_404(Program, slug=slug)
+        user = request.user
+        if not program.asset:
+            raise Http404
+        if not (program.owner_id == user.id or user.is_platform_admin):
+            if program.status != c.PROGRAM_PUBLISHED or not (user.is_student and user.email_verified):
+                raise Http404
+            access = granted_access(program, user)
+            if access is None:
+                raise PermissionDenied("Acceptez d'abord l'engagement de confidentialité.")
+            AssetAccess.objects.filter(pk=access.pk).update(
+                downloads=F("downloads") + 1, last_download_at=timezone.now()
+            )
+        response = FileResponse(program.asset.open("rb"), as_attachment=True, filename=program.asset_name,
+                                content_type="application/octet-stream")
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+class OrgProgramAccessView(APIView):
+    """Registre du sas pour l'organisation ; POST retire ou retablit l'acces d'un etudiant."""
+    permission_classes = [IsOrganization]
+
+    def get(self, request, pk):
+        program = get_object_or_404(Program, pk=pk, owner=request.user)
+        return Response([
+            {"username": a.student.username, "initials": a.student.initials, "avatar": a.student.avatar_code,
+             "accepted_at": a.accepted_at, "downloads": a.downloads, "last_download_at": a.last_download_at,
+             "revoked": a.revoked}
+            for a in program.accesses.select_related("student")
+        ])
+
+    def post(self, request, pk):
+        program = get_object_or_404(Program, pk=pk, owner=request.user)
+        access = get_object_or_404(program.accesses, student__username=str(request.data.get("username", "")))
+        access.revoked = request.data.get("revoked") is True
+        access.save(update_fields=["revoked"])
+        return self.get(request, pk)
+
+
 # ---------- Administration ----------
 
 class AdminDashboardView(APIView):
@@ -396,7 +508,7 @@ class AdminDashboardView(APIView):
         return Response({
             "stats": {
                 "pending_programs": pending.count(),
-                "open_disputes": disputes.count(),
+                "open_disputes": disputes.count() + Reward.objects.filter(status=c.REWARD_DISPUTED).count(),
                 "published_programs": Program.objects.filter(status=c.PROGRAM_PUBLISHED).count(),
                 "users": User.objects.filter(is_active=True).count(),
                 "reports": Report.objects.count(),
@@ -429,7 +541,8 @@ class AdminProgramReviewView(APIView):
     permission_classes = [IsPlatformAdmin]
 
     def get(self, request, pk):
-        return Response(ProgramDetailSerializer(get_object_or_404(program_qs(), pk=pk)).data)
+        program = get_object_or_404(program_qs(), pk=pk)
+        return Response({**ProgramPrivateSerializer(program).data, "contact_person": program.owner.contact_person})
 
     def post(self, request, pk):
         program = get_object_or_404(Program, pk=pk)
@@ -464,6 +577,14 @@ class AdminDisputesView(APIView):
         if st != "all":
             qs = qs.filter(status=st)
         return Response([dispute_row(d) for d in qs])
+
+
+class AdminRewardsView(APIView):
+    """Recompenses contestees par les etudiants, a arbitrer."""
+    permission_classes = [IsPlatformAdmin]
+
+    def get(self, request):
+        return Response(pending_rewards(reward__status=c.REWARD_DISPUTED))
 
 
 class AdminDisputeDetailView(APIView):

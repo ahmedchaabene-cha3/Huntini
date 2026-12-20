@@ -3,6 +3,7 @@
     python manage.py seed           # ajoute les donnees si la base est vide
     python manage.py seed --reset   # efface tout et recommence
 """
+import hashlib
 import struct
 import zlib
 from datetime import timedelta
@@ -15,6 +16,7 @@ from django.utils import timezone
 from accounts.models import User
 from bounty import constants as c
 from bounty.models import Comment, Dispute, Program, Report
+from bounty.services import create_reward
 from contact.models import ContactMessage
 
 DEMO_PASSWORD = "Huntini-demo-2026"
@@ -67,6 +69,39 @@ ORGS = [
     ("bde", "Bureau des étudiants", "bde@evenements-bde.example"),
 ]
 
+# Champs de profil supplementaires, par pseudo.
+PROFILES = {
+    "nour_t": {
+        "first_name": "Nour", "last_name": "Trabelsi", "show_real_name": True, "university": "Université Exemple",
+        "field_of_study": "Cybersécurité", "study_level": "master1", "skills": ["web", "api", "code_review"],
+        "website": "https://nour.example",
+    },
+    "sarra_h": {
+        "first_name": "Sarra", "last_name": "Hamdi", "university": "Université Exemple",
+        "field_of_study": "Réseaux et sécurité", "study_level": "ingenieur2", "skills": ["web", "crypto"],
+    },
+    "club_numerique": {
+        "bio": "Club étudiant d'informatique : ateliers, hackathons et entraide sur le campus.",
+        "org_type": "club", "city": "Tunis", "contact_person": "Responsable technique du club",
+        "contact_email": "contact@club-numerique.example", "website": "https://club-numerique.example",
+        "linkedin": "https://www.linkedin.com/company/club-numerique-exemple",
+    },
+    "jeunes_codeurs": {
+        "bio": "Association qui initie les lycéens à la programmation.",
+        "org_type": "association", "city": "Sfax", "website": "https://jeunes-codeurs.example",
+    },
+    "startlab": {
+        "bio": "Startup de réservation de salles pour les équipes et les étudiants.",
+        "org_type": "startup", "city": "Ariana", "contact_email": "security@startlab.example",
+        "website": "https://startlab.example",
+    },
+    "entraide": {"org_type": "association", "city": "Tunis"},
+    "asu": {"org_type": "association", "city": "Sousse"},
+    "cellule_insertion": {"org_type": "university", "city": "Tunis"},
+    "service_web": {"org_type": "university", "city": "Tunis"},
+    "bde": {"org_type": "association", "city": "Tunis"},
+}
+
 FORBIDDEN = "Déni de service et tests de charge\nIngénierie sociale envers les membres\nScans automatisés massifs"
 RULES = (
     "Utiliser uniquement vos propres comptes de test.\n"
@@ -101,7 +136,24 @@ PROGRAMS = [
     ("bde", "Plateforme d'événements", "web",
      "Billetterie et inscriptions aux soirées et sorties du BDE.",
      "evenements-bde.example", "", c.PROGRAM_PENDING, 2),
+    ("startlab", "Serrure connectée", "embedded",
+     "Serrure Bluetooth des salles de réunion : firmware de test, sans clé de production.",
+     "firmware serrure 2.1\napplication bluetooth", "serveur de mise à jour", c.PROGRAM_PUBLISHED, 8),
+    ("service_web", "Assistant du campus", "ai",
+     "Agent IA qui répond aux étudiants et réserve des salles, dans un bac à sable avec des données de test.",
+     "agent de réservation\nassistant de questions", "modèle de base", c.PROGRAM_PUBLISHED, 5),
 ]
+
+# Contenu du sas des programmes de demonstration : fichier de test ou acces de test.
+ACCESS = {
+    "Serrure connectée": {
+        "file": ("serrure-2.1-test.bin", b"HUNTINI DEMO FIRMWARE 2.1\n" + bytes(range(256)) * 64),
+        "access_notes": "Image flash de 16 Ko, à ouvrir avec binwalk ou Ghidra. Aucun matériel nécessaire.",
+    },
+    "Assistant du campus": {
+        "access_notes": "Adresse : bac-a-sable.univ.example\nClé de test : demo-huntini (50 messages par jour).",
+    },
+}
 
 STEPS_ENUM = (
     "1. Ouvrir /connexion avec un compte de test.\n"
@@ -114,6 +166,22 @@ GENERIC_STEPS = (
     "2. Rejouer la requête indiquée avec le paramètre modifié.\n"
     "3. Observer la réponse du serveur (capture jointe)."
 )
+
+def money(org_type):
+    """Prime en dinars, aux montants conseilles pour ce type d'organisation."""
+    amounts = zip(c.SEVERITY_POINTS, c.REWARD_SUGGESTED[org_type], strict=True)
+    return {"reward_type": c.REWARD_MONEY, **{f"reward_{s}": n for s, n in amounts}}
+
+
+# Recompenses par organisation ; absente : points seulement.
+REWARDS = {
+    "startlab": money("startup"),
+    "cellule_insertion": money("university"),
+    "service_web": money("university"),
+    "club_numerique": money("club"),
+    "jeunes_codeurs": {"reward_type": c.REWARD_CERTIFICATE, "reward_details": "Attestation signée par le bureau"},
+    "entraide": {"reward_type": c.REWARD_GIFT, "reward_details": "Panier de fournitures de la boutique"},
+}
 
 # (auteur, programme, titre, owasp, gravite estimee, statut final, gravite retenue, cible, il y a N jours)
 REPORTS = [
@@ -150,9 +218,88 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Efface les données existantes.")
+        parser.add_argument("--update", action="store_true",
+                            help="Ajoute à une base existante les récompenses et programmes de démonstration récents, "
+                                 "sans rien effacer.")
+
+    @staticmethod
+    def create_program(owner, name, kind, desc, scope_in, scope_out, status, age):
+        now = timezone.now()
+        access = ACCESS.get(name, {})
+        p = Program.objects.create(
+            owner=owner, name=name, kind=kind, description=desc, scope_in=scope_in, scope_out=scope_out,
+            forbidden=FORBIDDEN, rules=RULES, status=status, access_notes=access.get("access_notes", ""),
+            **REWARDS.get(owner.username, {}),
+            published_at=now - timedelta(days=age) if status == c.PROGRAM_PUBLISHED else None,
+        )
+        p.authorization.save("autorisation.pdf", ContentFile(DEMO_PDF), save=True)
+        if "file" in access:
+            filename, content = access["file"]
+            p.asset_name, p.asset_size = filename, len(content)
+            p.asset_sha256 = hashlib.sha256(content).hexdigest()
+            p.asset.save(filename, ContentFile(content), save=True)
+        Program.objects.filter(pk=p.pk).update(created_at=now - timedelta(days=age + 3))
+        return p
+
+    @staticmethod
+    def seed_reward(reward, org):
+        """Faille corrigee : recompense recue. Sinon : versee (nour_t), contestee (yassine_k) ou a verser."""
+        report = reward.report
+        reward.due_at = report.qualified_at
+        events = [(org, f"Récompense à verser : {reward.label}.")]
+        paid = (org, f"Récompense déclarée versée : {reward.label}.")
+        if report.status == c.STATUS_FIXED:
+            reward.status = c.REWARD_RECEIVED
+            reward.paid_at = report.qualified_at + timedelta(days=2)
+            reward.received_at = report.qualified_at + timedelta(days=3)
+            events += [paid, (report.author, "Récompense reçue : l'étudiant confirme.")]
+        elif report.author.username == "nour_t":
+            reward.status = c.REWARD_PAID
+            reward.paid_at = report.qualified_at + timedelta(days=2)
+            events.append(paid)
+        elif report.author.username == "yassine_k":
+            reward.status = c.REWARD_DISPUTED
+            reward.dispute_reason = "Faille validée il y a trois semaines, mais je n'ai toujours rien reçu."
+            events.append((report.author, "Récompense contestée : l'équipe Huntini va arbitrer."))
+        reward.save()
+        for author, body in events:
+            Comment.objects.create(report=report, author=author, is_system=True, body=body)
+        Comment.objects.filter(report=report, body__startswith="Récompense").update(created_at=reward.due_at)
+
+    def add_missing(self):
+        """Complete les programmes et rapports de demonstration qui n'ont pas encore de recompense."""
+        added = 0
+        for owner, name, *rest in PROGRAMS:
+            user = User.objects.filter(username=owner, role=User.Role.ORGANIZATION).first()
+            if name in ACCESS and user and not Program.objects.filter(owner=user, name=name).exists():
+                self.create_program(user, name, *rest)
+                added += 1
+        programs = 0
+        for owner, name, *_ in PROGRAMS:
+            if owner in REWARDS:
+                programs += Program.objects.filter(
+                    owner__username=owner, name=name, reward_type=c.REWARD_NONE
+                ).update(**REWARDS[owner])
+        rewards = 0
+        for author, program, title, *_ in REPORTS:
+            report = Report.objects.filter(
+                author__username=author, program__name=program, title=title, reward__isnull=True
+            ).select_related("program__owner").first()
+            if report is None or report.reward_offer.get("type", c.REWARD_NONE) != c.REWARD_NONE:
+                continue
+            report.reward_offer = report.program.reward_offer
+            Report.objects.filter(pk=report.pk).update(reward_offer=report.reward_offer)
+            reward = create_reward(report) if report.status in c.REWARDED_STATUSES else None
+            if reward:
+                self.seed_reward(reward, report.program.owner)
+                rewards += 1
+        self.stdout.write(self.style.SUCCESS(f"Ajouts : {added} nouveaux programmes ; récompenses sur {programs} programmes et {rewards} rapports."))
 
     @transaction.atomic
     def handle(self, *args, **opts):
+        if opts["update"]:
+            self.add_missing()
+            return
         if opts["reset"]:
             ContactMessage.objects.all().delete()
             Dispute.objects.all().delete()
@@ -175,21 +322,17 @@ class Command(BaseCommand):
         for username, email, bio in STUDENTS:
             users[username] = User.objects.create_user(
                 username, email, DEMO_PASSWORD, role=User.Role.STUDENT, bio=bio, email_verified=True,
+                **PROFILES.get(username, {}),
             )
         for username, name, email in ORGS:
             users[username] = User.objects.create_user(
                 username, email, DEMO_PASSWORD, role=User.Role.ORGANIZATION, display_name=name, email_verified=True,
+                **PROFILES.get(username, {}),
             )
 
         programs = {}
         for owner, name, kind, desc, scope_in, scope_out, status, age in PROGRAMS:
-            p = Program.objects.create(
-                owner=users[owner], name=name, kind=kind, description=desc, scope_in=scope_in,
-                scope_out=scope_out, forbidden=FORBIDDEN, rules=RULES, status=status,
-                published_at=now - timedelta(days=age) if status == c.PROGRAM_PUBLISHED else None,
-            )
-            p.authorization.save("autorisation.pdf", ContentFile(DEMO_PDF), save=True)
-            Program.objects.filter(pk=p.pk).update(created_at=now - timedelta(days=age + 3))
+            p = self.create_program(users[owner], name, kind, desc, scope_in, scope_out, status, age)
             programs[name] = p
 
         for author, prog, title, owasp, sev_est, final, sev_final, target, days in REPORTS:
@@ -198,6 +341,7 @@ class Command(BaseCommand):
             r = Report.objects.create(
                 program=program, author=users[author], title=title, target_url=target, owasp=owasp,
                 severity_estimated=sev_est,
+                reward_offer=program.reward_offer,
                 steps=STEPS_ENUM if "Énumération de comptes" in title else GENERIC_STEPS,
                 impact="Un attaquant peut exploiter la faille sans compte privilégié.",
                 attachment_name="capture-reponses-connexion.png" if "Énumération de comptes" in title else "",
@@ -222,6 +366,10 @@ class Command(BaseCommand):
                 Comment.objects.create(report=r, author=org, is_system=True, body=f"Rapport {label}.")
             fields["status"] = final
             Report.objects.filter(pk=r.pk).update(**fields)
+            r.refresh_from_db()
+            reward = create_reward(r) if final in c.REWARDED_STATUSES else None
+            if reward:
+                self.seed_reward(reward, org)
             Comment.objects.filter(report=r).update(created_at=created)
 
             if title == "Énumération de comptes à la connexion":

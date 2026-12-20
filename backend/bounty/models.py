@@ -1,8 +1,10 @@
 import uuid
+from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from django.utils.text import slugify
 
 from . import constants as c
@@ -23,6 +25,10 @@ def authorization_path(instance, filename):
     return _private_path("authorizations", filename)
 
 
+def asset_path(instance, filename):
+    return _private_path("assets", filename)
+
+
 class Program(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="programs")
     name = models.CharField("nom", max_length=120)
@@ -34,6 +40,21 @@ class Program(models.Model):
     forbidden = models.TextField("méthodes interdites", blank=True, help_text="Une règle par ligne.")
     rules = models.TextField("règles d'engagement", blank=True, help_text="Une règle par ligne.")
     authorization = models.FileField(upload_to=authorization_path, blank=True)
+    # Sas : fichier et acces de test, remis aux seuls etudiants qui acceptent la confidentialite.
+    asset = models.FileField("fichier à tester", upload_to=asset_path, blank=True)
+    asset_name = models.CharField(max_length=200, blank=True)
+    asset_size = models.PositiveIntegerField(default=0)
+    asset_sha256 = models.CharField(max_length=64, blank=True)
+    access_notes = models.TextField("accès de test", blank=True, max_length=2000)
+    reward_type = models.CharField(
+        "récompense", max_length=12, choices=c.REWARD_TYPE_CHOICES, default=c.REWARD_NONE
+    )
+    reward_details = models.CharField("précisions sur la récompense", max_length=200, blank=True)
+    # Montants en dinars tunisiens (DT), par gravite. 0 : pas de prime pour cette gravite.
+    reward_critical = models.PositiveIntegerField("prime critique (DT)", default=0)
+    reward_high = models.PositiveIntegerField("prime élevée (DT)", default=0)
+    reward_medium = models.PositiveIntegerField("prime moyenne (DT)", default=0)
+    reward_low = models.PositiveIntegerField("prime faible (DT)", default=0)
     status = models.CharField(max_length=20, choices=c.PROGRAM_STATUS_CHOICES, default=c.PROGRAM_DRAFT)
     review_note = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -45,6 +66,10 @@ class Program(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def has_named_targets(self):
+        return self.kind in c.NAMED_KINDS
 
     @property
     def scope_in_list(self):
@@ -59,6 +84,15 @@ class Program(models.Model):
         items = self.scope_in_list
         return items[0] if items else ""
 
+    @property
+    def reward_offer(self):
+        """Offre de recompense : affichee sur le programme et copiee dans chaque rapport envoye."""
+        return {
+            "type": self.reward_type,
+            "details": self.reward_details,
+            "amounts": {s: getattr(self, f"reward_{s}") for s in c.SEVERITY_POINTS},
+        }
+
     def save(self, *args, **kwargs):
         if not self.slug:
             base = slugify(self.name)[:120] or "programme"
@@ -67,6 +101,23 @@ class Program(models.Model):
                 slug, n = f"{base}-{n}", n + 1
             self.slug = slug
         super().save(*args, **kwargs)
+
+
+class AssetAccess(models.Model):
+    """Registre du sas : qui a accepte la confidentialite, et combien de fois le fichier a ete remis."""
+    program = models.ForeignKey(Program, on_delete=models.CASCADE, related_name="accesses")
+    student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="asset_accesses")
+    accepted_at = models.DateTimeField(auto_now_add=True)
+    downloads = models.PositiveIntegerField(default=0)
+    last_download_at = models.DateTimeField(null=True, blank=True)
+    revoked = models.BooleanField("accès retiré", default=False)
+
+    class Meta:
+        ordering = ["-accepted_at"]
+        constraints = [models.UniqueConstraint(fields=["program", "student"], name="one_access_per_student")]
+
+    def __str__(self):
+        return f"{self.student} / {self.program}"
 
 
 class Report(models.Model):
@@ -84,6 +135,8 @@ class Report(models.Model):
     attachment_size = models.PositiveIntegerField(default=0)
     status = models.CharField(max_length=12, choices=c.REPORT_STATUS_CHOICES, default=c.STATUS_NEW)
     points = models.PositiveIntegerField(default=0)
+    # Copie de l'offre du programme a l'envoi : la modifier ensuite ne change pas ce qui est du.
+    reward_offer = models.JSONField("récompense proposée à l'envoi", default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     qualified_at = models.DateTimeField(null=True, blank=True)
@@ -103,6 +156,35 @@ class Report(models.Model):
     @property
     def potential_points(self):
         return c.SEVERITY_POINTS[self.severity_final or self.severity_estimated]
+
+
+class Reward(models.Model):
+    """Recompense due pour un rapport valide, et suivi de son versement."""
+    report = models.OneToOneField(Report, on_delete=models.CASCADE, related_name="reward")
+    type = models.CharField(max_length=12, choices=c.REWARD_TYPE_CHOICES)
+    details = models.CharField(max_length=200, blank=True)
+    amount = models.PositiveIntegerField("montant (DT)", default=0)
+    status = models.CharField(max_length=10, choices=c.REWARD_STATUS_CHOICES, default=c.REWARD_DUE)
+    dispute_reason = models.TextField(blank=True, max_length=2000)
+    resolution_note = models.TextField(blank=True, max_length=2000)
+    due_at = models.DateTimeField(default=timezone.now)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    received_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["due_at"]
+
+    def __str__(self):
+        return f"{self.report.ref} : {self.label}"
+
+    @property
+    def label(self):
+        return f"{self.amount:,} DT".replace(",", " ") if self.type == c.REWARD_MONEY else self.details or self.get_type_display()
+
+    @property
+    def disputable_at(self):
+        """Date a partir de laquelle l'etudiant peut signaler un non-versement."""
+        return self.due_at + timedelta(days=c.REWARD_DELAY_DAYS)
 
 
 class Comment(models.Model):

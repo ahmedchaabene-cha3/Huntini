@@ -8,7 +8,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from accounts.models import User
 
 from . import constants as c
-from .models import Comment, Dispute, Report
+from .models import Comment, Dispute, Report, Reward
 
 SYSTEM_MESSAGES = {
     c.STATUS_REVIEW: "Rapport pris en charge : statut « En analyse ».",
@@ -67,9 +67,101 @@ def transition_report(report, to_status, actor, severity=None, note=""):
         sev=dict(c.SEVERITY_CHOICES).get(report.severity_final, ""), pts=report.points
     )
     Comment.objects.create(report=report, author=actor, body=message, is_system=True)
+    if to_status == c.STATUS_VALID:
+        reward = create_reward(report)
+        if reward:
+            Comment.objects.create(report=report, author=actor, is_system=True,
+                                   body=f"Récompense à verser : {reward.label}.")
     if note.strip():
         Comment.objects.create(report=report, author=actor, body=note.strip())
     return report
+
+
+def create_reward(report):
+    """Recompense due selon l'offre en vigueur a l'envoi du rapport ; None s'il n'y en a pas."""
+    offer = report.reward_offer or {}
+    kind = offer.get("type", c.REWARD_NONE)
+    amount = offer.get("amounts", {}).get(report.severity_final, 0) if kind == c.REWARD_MONEY else 0
+    if kind == c.REWARD_NONE or (kind == c.REWARD_MONEY and not amount):
+        return None
+    return Reward.objects.create(report=report, type=kind, amount=amount, details=offer.get("details", ""))
+
+
+# action -> (role, statuts de depart, statut d'arrivee)
+REWARD_ACTIONS = {
+    "pay": ("owner", {c.REWARD_DUE}, c.REWARD_PAID),
+    "confirm": ("author", {c.REWARD_PAID}, c.REWARD_RECEIVED),
+    "dispute": ("author", {c.REWARD_DUE, c.REWARD_PAID}, c.REWARD_DISPUTED),
+    "owed": ("admin", {c.REWARD_DISPUTED}, c.REWARD_DUE),
+    "settled": ("admin", {c.REWARD_DISPUTED}, c.REWARD_RECEIVED),
+}
+
+
+def _has_reward_role(user, report, role):
+    return {
+        "owner": report.program.owner_id == user.id,
+        "author": report.author_id == user.id,
+        "admin": user.is_platform_admin,
+    }[role]
+
+
+def _too_early(reward, action):
+    return action == "dispute" and reward.status == c.REWARD_DUE and timezone.now() < reward.disputable_at
+
+
+def reward_actions(user, report):
+    """Actions possibles maintenant pour cet utilisateur sur la recompense du rapport."""
+    reward = getattr(report, "reward", None)
+    if reward is None:
+        return []
+    return [
+        name for name, (role, sources, _) in REWARD_ACTIONS.items()
+        if reward.status in sources and _has_reward_role(user, report, role) and not _too_early(reward, name)
+    ]
+
+
+@transaction.atomic
+def update_reward(report, actor, action, note=""):
+    if action not in REWARD_ACTIONS:
+        raise ValidationError({"action": "Action inconnue."})
+    role, sources, target = REWARD_ACTIONS[action]
+    if not _has_reward_role(actor, report, role):
+        raise PermissionDenied("Cette action est réservée à une autre partie.")
+    reward = Reward.objects.select_for_update().filter(report=report).first()
+    if reward is None or reward.status not in sources:
+        raise ValidationError({"detail": "Action impossible dans l'état actuel de la récompense."})
+    if _too_early(reward, action):
+        raise ValidationError({
+            "detail": f"L'organisation a {c.REWARD_DELAY_DAYS} jours pour verser la récompense avant un signalement."
+        })
+    note = note.strip()
+    if action == "dispute" and len(note) < 20:
+        raise ValidationError({"note": "Expliquez le problème (20 caractères minimum)."})
+    if role == "admin" and not note:
+        raise ValidationError({"note": "Motivez la décision : elle est transmise aux deux parties."})
+    if len(note) > 2000:
+        raise ValidationError({"note": "2000 caractères maximum."})
+
+    now = timezone.now()
+    reward.status = target
+    if action == "pay":
+        reward.paid_at = now
+        body = f"Récompense déclarée versée : {reward.label}."
+    elif action == "confirm":
+        reward.received_at = now
+        body = "Récompense reçue : l'étudiant confirme."
+    elif action == "dispute":
+        reward.dispute_reason, reward.resolution_note = note, ""
+        body = "Récompense contestée : l'équipe Huntini va arbitrer."
+    elif action == "owed":
+        reward.resolution_note, reward.due_at, reward.paid_at = note, now, None
+        body = f"Arbitrage Huntini : la récompense reste à verser. {note}"
+    else:
+        reward.resolution_note, reward.received_at = note, now
+        body = f"Arbitrage Huntini : récompense considérée comme reçue. {note}"
+    reward.save()
+    Comment.objects.create(report=report, author=actor, body=body, is_system=True)
+    return reward
 
 
 @transaction.atomic
@@ -134,7 +226,7 @@ def ranked_leaderboard():
         if u.total_points != last_points:
             rank, last_points = i, u.total_points
         rows.append({
-            "rank": rank, "username": u.username, "initials": u.initials,
+            "rank": rank, "username": u.username, "initials": u.initials, "avatar": u.avatar_code,
             "points": u.total_points, "validated": u.validated_count,
         })
     return rows

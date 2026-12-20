@@ -1,14 +1,20 @@
+import tempfile
 import warnings
+from datetime import timedelta
+from io import StringIO
+from pathlib import Path
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.core.paginator import UnorderedObjectListWarning
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import User
 
 from . import constants as c
-from .models import Dispute, Program, Report
+from .models import AssetAccess, Dispute, Program, Report, Reward
 from .scope import IN_SCOPE, INVALID, NOT_LISTED, OUT_OF_SCOPE, check_scope
 from .services import ranked_leaderboard
 
@@ -272,3 +278,219 @@ class AuthTests(TestCase):
         self.assertTrue(u.email_verified)
         r = self.client.post("/api/auth/verify/", {"token": "falsifie"}, format="json", HTTP_X_CSRFTOKEN=token)
         self.assertEqual(r.status_code, 400)
+
+
+class RewardTests(BaseAPITest):
+    MONEY = {"reward_type": "money", "reward_critical": 1500, "reward_high": 800, "reward_medium": 300, "reward_low": 0}
+
+    def setUp(self):
+        super().setUp()
+        Program.objects.filter(pk=self.program.pk).update(**self.MONEY)
+        self.program.refresh_from_db()
+
+    def validated(self, severity="high"):
+        pk = self.submit().data["id"]
+        self.as_user(self.org).post(f"/api/reports/{pk}/transition/", {"status": "review"}, format="json")
+        r = self.client.post(f"/api/reports/{pk}/transition/", {"status": "valid", "severity": severity}, format="json")
+        self.assertEqual(r.status_code, 200, r.data)
+        return r.data
+
+    def act(self, user, pk, action, note=""):
+        return self.as_user(user).post(f"/api/reports/{pk}/reward/", {"action": action, "note": note}, format="json")
+
+    def age(self, pk, days):
+        Reward.objects.filter(report_id=pk).update(due_at=timezone.now() - timedelta(days=days))
+
+    def test_offer_is_public_before_testing(self):
+        r = APIClient().get(f"/api/programs/{self.program.slug}/")
+        self.assertEqual(r.data["reward"]["type"], "money")
+        self.assertEqual(r.data["reward"]["amounts"]["critical"], 1500)
+
+    def test_full_cycle(self):
+        report = self.validated()
+        self.assertEqual((report["reward"]["status"], report["reward"]["amount"]), ("due", 800))
+        pk = report["id"]
+        self.assertEqual(self.act(self.org, pk, "pay").data["reward"]["status"], "paid")
+        r = self.act(self.student, pk, "confirm")
+        self.assertEqual(r.data["reward"]["status"], "received")
+        self.assertEqual(r.data["permissions"]["reward_actions"], [])
+
+    def test_amount_is_the_one_offered_when_the_report_was_sent(self):
+        pk = self.submit().data["id"]
+        Program.objects.filter(pk=self.program.pk).update(reward_high=200)
+        self.as_user(self.org).post(f"/api/reports/{pk}/transition/", {"status": "review"}, format="json")
+        r = self.client.post(f"/api/reports/{pk}/transition/", {"status": "valid", "severity": "high"}, format="json")
+        self.assertEqual(r.data["reward"]["amount"], 800)
+
+    def test_no_reward_for_zero_amount_refusal_or_unpaid_program(self):
+        self.assertIsNone(self.validated("low")["reward"])
+        pk = self.submit().data["id"]
+        self.as_user(self.org).post(f"/api/reports/{pk}/transition/", {"status": "review"}, format="json")
+        r = self.client.post(f"/api/reports/{pk}/transition/", {"status": "duplicate"}, format="json")
+        self.assertIsNone(r.data["reward"])
+        Program.objects.filter(pk=self.program.pk).update(reward_type="none")
+        self.assertIsNone(self.validated("critical")["reward"])
+
+    def test_each_role_has_its_own_actions(self):
+        pk = self.validated()["id"]
+        for user, action in [(self.student, "pay"), (self.admin, "pay"), (self.org, "confirm"), (self.student, "owed")]:
+            self.assertEqual(self.act(user, pk, action).status_code, 403, action)
+        for user in (self.other, self.org2):
+            self.assertEqual(self.act(user, pk, "pay").status_code, 404)
+        self.assertEqual(self.act(self.student, pk, "confirm").status_code, 400)  # pas encore versee
+        self.assertEqual(self.act(self.org, pk, "inconnu").status_code, 400)
+
+    def test_unpaid_reward_can_be_reported_after_the_delay_then_arbitrated(self):
+        pk = self.validated()["id"]
+        reason = "Aucune nouvelle de l'organisation depuis trois semaines."
+        self.assertEqual(self.act(self.student, pk, "dispute", reason).status_code, 400)
+        self.age(pk, 15)
+        self.assertEqual(self.act(self.student, pk, "dispute", "court").status_code, 400)
+        self.assertEqual(self.act(self.student, pk, "dispute", reason).data["reward"]["status"], "disputed")
+        rows = self.as_user(self.admin).get("/api/admin/rewards/").data
+        self.assertEqual([r["id"] for r in rows], [pk])
+        self.assertEqual(self.act(self.org, pk, "pay").status_code, 400)
+        self.assertEqual(self.act(self.admin, pk, "owed").status_code, 400)  # motif obligatoire
+        self.assertEqual(self.act(self.admin, pk, "owed", "La somme reste due.").data["reward"]["status"], "due")
+        self.act(self.org, pk, "pay")
+        self.assertEqual(self.act(self.student, pk, "dispute", reason).data["reward"]["status"], "disputed")
+        self.assertEqual(self.act(self.admin, pk, "settled", "Reçu signé fourni.").data["reward"]["status"], "received")
+
+    def test_program_reward_validation(self):
+        base = {"name": "Nouveau", "description": "d", "scope_in": "x.club.example"}
+        self.as_user(self.org)
+        for extra, field in [
+            ({"reward_type": "money"}, "reward_critical"),
+            ({"reward_type": "money", "reward_low": -5}, "reward_low"),
+            ({"reward_type": "money", "reward_critical": 300, "reward_high": 500}, "reward_critical"),
+            ({"reward_type": "money", "reward_critical": 150}, "reward_critical"),
+            ({"reward_type": "money", "reward_critical": 2001}, "reward_critical"),
+            ({"reward_type": "gift"}, "reward_details"),
+            ({"reward_type": "bitcoin"}, "reward_type"),
+        ]:
+            r = self.client.post("/api/org/programs/", {**base, **extra}, format="json")
+            self.assertEqual(r.status_code, 400, extra)
+            self.assertIn(field, r.data["errors"])
+        r = self.client.post("/api/org/programs/", {**base, "reward_type": "none", "reward_high": 90}, format="json")
+        self.assertEqual(r.data["reward"]["amounts"]["high"], 0)
+
+    def test_suggested_amounts_respect_the_limits(self):
+        self.assertEqual(set(c.REWARD_SUGGESTED), set(User.OrgType.values))
+        for amounts in c.REWARD_SUGGESTED.values():
+            self.assertEqual(list(amounts), sorted(amounts, reverse=True))
+            self.assertTrue(all(c.REWARD_MIN <= a <= c.REWARD_MAX for a in amounts))
+
+
+class SeedRewardsTests(TestCase):
+    def setUp(self):
+        media = tempfile.TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        override = self.settings(MEDIA_ROOT=media.name)
+        override.enable()
+        self.addCleanup(override.disable)
+
+    def test_rewards_are_added_without_erasing_anything(self):
+        call_command("seed", stdout=StringIO())
+        Reward.objects.all().delete()
+        Program.objects.update(reward_type="none", reward_critical=0, reward_high=0, reward_medium=0, reward_low=0)
+        Report.objects.update(reward_offer={})
+        kept = Program.objects.get(name="Portail des clubs sportifs")
+        Program.objects.filter(pk=kept.pk).update(reward_type="gift", reward_details="T-shirt")
+        counts = (User.objects.count(), Program.objects.count(), Report.objects.count())
+        call_command("seed", update=True, stdout=StringIO())
+        self.assertEqual(counts, (User.objects.count(), Program.objects.count(), Report.objects.count()))
+        kept.refresh_from_db()
+        self.assertEqual(kept.reward_details, "T-shirt")
+        self.assertEqual(Program.objects.get(name="API de réservation").reward_critical, 2000)
+        n = Reward.objects.count()
+        self.assertGreater(n, 5)
+        call_command("seed", update=True, stdout=StringIO())  # relancable sans doublon
+        self.assertEqual(Reward.objects.count(), n)
+
+
+class AirlockTests(BaseAPITest):
+    """Programmes embarques et IA : remise a sens unique d'un fichier ou d'un acces de test."""
+
+    def setUp(self):
+        super().setUp()
+        media = tempfile.TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        override = self.settings(MEDIA_ROOT=media.name)
+        override.enable()
+        self.addCleanup(override.disable)
+
+    def create(self, **extra):
+        data = {
+            "name": "Serrure connectée", "kind": "embedded", "description": "Firmware de test.",
+            "scope_in": "Firmware serrure 2.1", "scope_out": "Serveur de mise à jour", "submit": "true",
+            "authorization": SimpleUploadedFile("a.pdf", b"%PDF-1.4 x"), **extra,
+        }
+        return self.as_user(self.org).post("/api/org/programs/", data, format="multipart")
+
+    def published(self, **extra):
+        r = self.create(asset=SimpleUploadedFile("lock.bin", b"FIRMWARE"), access_notes="cle-secrete", **extra)
+        self.assertEqual(r.status_code, 201, r.data)
+        program = Program.objects.get(pk=r.data["id"])
+        Program.objects.filter(pk=program.pk).update(status=c.PROGRAM_PUBLISHED)
+        return program
+
+    def accept(self, program, user=None):
+        return self.as_user(user or self.student).post(f"/api/programs/{program.slug}/access/", {"accept": True}, format="json")
+
+    def test_something_to_test_is_required(self):
+        self.assertIn("asset", self.create().data["errors"])
+        self.assertEqual(self.create(access_notes="Clé de test").status_code, 201)
+        bad = self.create(asset=SimpleUploadedFile("lock.exe", b"MZ"))
+        self.assertIn("asset", bad.data["errors"])
+
+    def test_nothing_private_leaks_before_acceptance(self):
+        program = self.published()
+        for user in (None, self.student, self.org2):
+            body = self.as_user(user).get(f"/api/programs/{program.slug}/").content.decode()
+            for secret in ("cle-secrete", "lock.bin", program.asset_sha256):
+                self.assertNotIn(secret, body)
+        url = f"/api/programs/{program.slug}/file/"
+        self.assertEqual(self.as_user(self.student).get(url).status_code, 403)
+        self.assertEqual(self.as_user(self.org2).get(url).status_code, 404)
+        self.assertIn(self.as_user(None).get(url).status_code, (401, 403))
+        self.assertEqual(self.as_user(self.student).get(f"/api/programs/{program.slug}/access/").data,
+                         {"granted": False, "revoked": False})
+
+    def test_acceptance_gives_the_file_and_is_logged(self):
+        program = self.published()
+        r = self.accept(program)
+        self.assertEqual((r.data["notes"], r.data["file"]["name"]), ("cle-secrete", "lock.bin"))
+        f = self.client.get(f"/api/programs/{program.slug}/file/")
+        self.assertEqual(b"".join(f.streaming_content), b"FIRMWARE")
+        self.assertIn("attachment", f["Content-Disposition"])
+        log = self.as_user(self.org).get(f"/api/org/programs/{program.pk}/access/").data
+        self.assertEqual([(a["username"], a["downloads"]) for a in log], [("nour_t", 1)])
+        self.assertEqual(self.as_user(self.org2).get(f"/api/org/programs/{program.pk}/access/").status_code, 404)
+
+    def test_unverified_student_and_revoked_access_are_blocked(self):
+        program = self.published()
+        User.objects.filter(pk=self.other.pk).update(email_verified=False)
+        self.other.refresh_from_db()
+        self.assertEqual(self.accept(program, self.other).status_code, 403)
+        self.accept(program)
+        self.as_user(self.org).post(f"/api/org/programs/{program.pk}/access/", {"username": "nour_t", "revoked": True}, format="json")
+        self.assertEqual(self.as_user(self.student).get(f"/api/programs/{program.slug}/file/").status_code, 403)
+        self.assertFalse(self.accept(program).data["granted"])  # accepter de nouveau ne suffit pas
+        self.assertEqual(AssetAccess.objects.count(), 1)
+
+    def test_removed_file_is_deleted(self):
+        program = self.published()
+        path = program.asset.path
+        with self.captureOnCommitCallbacks(execute=True):
+            r = self.as_user(self.org).patch(f"/api/org/programs/{program.pk}/", {"remove_asset": "true"}, format="multipart")
+        self.assertEqual((r.status_code, r.data["asset_name"]), (200, ""))
+        self.assertFalse(Path(path).exists())
+
+    def test_report_on_a_named_target(self):
+        program = self.published()
+        self.program = program
+        ok = self.submit(target="Firmware  Serrure 2.1", owasp="I01")
+        self.assertEqual(ok.status_code, 201, ok.data)
+        self.assertEqual(ok.data["scope"]["verdict"], IN_SCOPE)
+        self.assertIn("target_url", self.submit(target="serveur de mise à jour", owasp="I01").data["errors"])
+        self.assertIn("owasp", self.submit(target="firmware serrure 2.1", owasp="A03").data["errors"])

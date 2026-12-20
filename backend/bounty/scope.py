@@ -15,7 +15,7 @@ def parse_lines(text):
     """Une entree par ligne, normalisee en minuscules, sans doublons."""
     seen, out = set(), []
     for raw in (text or "").splitlines():
-        item = raw.strip().lower()
+        item = " ".join(raw.lower().split())
         if item and item not in seen:
             seen.add(item)
             out.append(item)
@@ -48,8 +48,17 @@ def host_matches(host, pattern):
     return host == pattern
 
 
-def check_scope(target, scope_in, scope_out):
-    """Retourne (verdict, host). Les exclusions passent avant le perimetre."""
+def check_scope(target, scope_in, scope_out, named=False):
+    """Retourne (verdict, host). Les exclusions passent avant le perimetre.
+
+    named : cibles designees par un nom (embarque, IA), comparees mot pour mot sans tenir compte de la casse.
+    """
+    if named:
+        name = " ".join((target or "").lower().split())
+        if not name:
+            return INVALID, None
+        verdict = OUT_OF_SCOPE if name in scope_out else IN_SCOPE if name in scope_in else NOT_LISTED
+        return verdict, name
     host = extract_host(target)
     if host is None:
         return INVALID, None
